@@ -1,661 +1,407 @@
-<title>Fura Nazorat</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<style>
-/* Layout: dispetcher taxtasi. Yuqorida yorliqli navigatsiya, ostida holat bo'yicha jamlanma, keyin ikki ustunli ish maydoni. */
-:root {
-  --bg: #eceff1;
-  --surface: #ffffff;
-  --surface2: #f4f6f7;
-  --line: #d6dde1;
-  --fg: #14202a;
-  --muted: #586775;
-  --accent: #0b5cab;
-  --accent-fg: #ffffff;
-  --accent-soft: #dce9f6;
-  --warn: #9a4a05;
-  --warn-soft: #fcebd0;
-  --ok: #0c6b61;
-  --ok-soft: #d7f1ec;
-  --crit: #b0271c;
-  --crit-soft: #fbe2df;
-  --done: #4a5763;
-  --done-soft: #e4e9ec;
-  --shadow: 0 1px 2px rgba(20, 32, 42, .08);
-  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
-  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0e151b; --surface: #17212a; --surface2: #1c2832; --line: #2b3a47;
-    --fg: #e5ecf1; --muted: #93a3b1; --accent: #5aa2f0; --accent-fg: #08121c; --accent-soft: #17304a;
-    --warn: #f2b04d; --warn-soft: #3b2d12; --ok: #4cc7b8; --ok-soft: #12352f;
-    --crit: #f28d83; --crit-soft: #40201c; --done: #9fb0bd; --done-soft: #243139;
-    --shadow: none; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0e151b; --surface: #17212a; --surface2: #1c2832; --line: #2b3a47;
-  --fg: #e5ecf1; --muted: #93a3b1; --accent: #5aa2f0; --accent-fg: #08121c; --accent-soft: #17304a;
-  --warn: #f2b04d; --warn-soft: #3b2d12; --ok: #4cc7b8; --ok-soft: #12352f;
-  --crit: #f28d83; --crit-soft: #40201c; --done: #9fb0bd; --done-soft: #243139;
-  --shadow: none; color-scheme: dark;
-}
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--fg);
-  font-family: var(--font-body); font-size: 14px; line-height: 1.45;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 0 48px;
-}
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
-button, input, select, textarea { font: inherit; color: inherit; }
-.wrap { max-width: 1240px; margin: 0 auto; }
-.num { font-variant-numeric: tabular-nums; }
-.mono { font-family: var(--font-mono); }
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VODIY STAR TRANS — Dispatch Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0a0a0c;
+      --surface: rgba(24, 24, 27, 0.72);
+      --surface-hover: rgba(39, 39, 42, 0.75);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 20% 0%, #18181b 0%, #0a0a0c 55%);
+      color: var(--text);
+      min-height: 100vh;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+    }
+    aside {
+      width: 260px;
+      background: rgba(12, 12, 15, 0.85);
+      backdrop-filter: blur(18px);
+      border-right: 1px solid var(--border);
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: fixed;
+      inset: 0 auto 0 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 8px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--text);
+      box-shadow: 0 0 12px rgba(255,255,255,0.6);
+    }
+    .brand h1 { font-size: 14px; font-weight: 700; letter-spacing: 0.06em; }
+    .brand span { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
+    nav { margin-top: 20px; display: flex; flex-direction: column; gap: 6px; }
+    nav button {
+      width: 100%; text-align: left;
+      background: transparent; border: 1px solid transparent;
+      color: var(--muted);
+      padding: 11px 12px; border-radius: 10px;
+      font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: 0.18s;
+      font-family: inherit;
+    }
+    nav button:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+    nav button.active {
+      background: rgba(255,255,255,0.08);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .conn-btn {
+      width: 100%; padding: 10px 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px;
+      font-size: 12px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; color: var(--ok);
+    }
+    main { margin-left: 260px; flex: 1; padding: 28px 32px; max-width: 1400px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    header h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+    header p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .refresh-btn {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); padding: 9px 14px; border-radius: 9px;
+      font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .refresh-btn:hover { background: var(--surface-hover); }
+    .grid-4 {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 16px; margin-bottom: 24px;
+    }
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px 20px;
+    }
+    .card .label { font-size: 12px; color: var(--muted); }
+    .card .value { font-size: 28px; font-weight: 700; margin-top: 8px; letter-spacing: -0.03em; }
+    .card .sub { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden;
+    }
+    .table-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+    }
+    .table-head h3 { font-size: 14px; font-weight: 600; }
+    input.search {
+      background: rgba(0,0,0,0.35); border: 1px solid var(--border);
+      color: var(--text); padding: 7px 12px; border-radius: 8px;
+      font-size: 12px; width: 220px; outline: none;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 13px 18px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 500; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; border: 1px solid transparent;
+    }
+    .badge.match { background: rgba(34,197,94,0.12); color: #4ade80; border-color: rgba(34,197,94,0.25); }
+    .badge.mismatch { background: rgba(239,68,68,0.12); color: #f87171; border-color: rgba(239,68,68,0.25); }
+    .badge.warn { background: rgba(245,158,11,0.12); color: #fbbf24; border-color: rgba(245,158,11,0.25); }
+    .view-btn {
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      color: var(--text); padding: 5px 10px; border-radius: 7px;
+      font-size: 11px; cursor: pointer;
+    }
+    .view-btn:hover { background: rgba(255,255,255,0.14); }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #121215; border: 1px solid var(--border);
+      border-radius: 16px; max-width: 720px; width: 100%;
+      padding: 22px; max-height: 90vh; overflow-y: auto;
+    }
+    .modal img { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 12px; }
+    .modal-close {
+      float: right; background: transparent; border: none;
+      color: var(--muted); font-size: 20px; cursor: pointer;
+    }
+    .field { margin-top: 12px; }
+    .field label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 5px; }
+    .field input {
+      width: 100%; background: #0a0a0c; border: 1px solid var(--border);
+      color: var(--text); padding: 9px 11px; border-radius: 8px; font-size: 12px;
+    }
+    .empty { padding: 36px; text-align: center; color: var(--muted); font-size: 13px; }
+    @media (max-width: 900px) {
+      aside { display: none; }
+      main { margin-left: 0; padding: 18px; }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div>
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <h1>VODIY STAR TRANS</h1>
+          <span>Resolva Dispatch Center</span>
+        </div>
+      </div>
+      <nav id="nav">
+        <button class="active" data-tab="overview">Asosiy Boshqaruv</button>
+        <button data-tab="sap">SAP & TTN Tahlili</button>
+        <button data-tab="bots">Botlar & Profil Ishlashi</button>
+        <button data-tab="alerts">Ogohlantirish & Xatolar</button>
+        <button data-tab="quality">Sifat & Aniqlik</button>
+      </nav>
+    </div>
+    <button class="conn-btn" onclick="openSettings()">
+      <span>Supabase Ulanish</span>
+      <span class="status-pill" id="connStatus">● Live</span>
+    </button>
+  </aside>
 
-/* header */
-.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line);
-  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
-  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); }
-.top-in { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding-block: 10px 0; }
-.brand { font-family: var(--font-display); font-weight: 700; font-size: 26px; letter-spacing: .04em; text-transform: uppercase; line-height: 1; display: flex; align-items: center; gap: 10px; }
-.brand i { display: inline-block; width: 26px; height: 14px; background: var(--accent); border-radius: 2px; position: relative; }
-.brand i::after { content: ""; position: absolute; right: -6px; bottom: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--fg); box-shadow: -18px 0 0 var(--fg); }
-.sync { margin-left: auto; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-.sync b { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
-.sync.local b { background: var(--warn); }
-.tabs { display: flex; gap: 4px; width: 100%; overflow-x: auto; scrollbar-width: none; }
-.tab { border: 0; background: none; padding: 10px 14px 11px; font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
-.tab:hover { color: var(--fg); }
-.tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
-.tab .cnt { font-family: var(--font-mono); font-size: 12px; background: var(--surface2); border: 1px solid var(--line); border-radius: 10px; padding: 0 6px; margin-left: 4px; color: var(--muted); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  <main>
+    <header>
+      <div>
+        <h2 id="pageTitle">Asosiy Boshqaruv</h2>
+        <p id="pageSub">Real vaqtda kelayotgan nakladnoy va ERP holatlari</p>
+      </div>
+      <button class="refresh-btn" onclick="loadDocs()">↻ Yangilash</button>
+    </header>
 
-main { padding-block: 20px 0; display: flex; flex-direction: column; gap: 20px; }
-h2 { font-family: var(--font-display); font-size: 22px; letter-spacing: .03em; text-transform: uppercase; margin: 0; font-weight: 700; text-wrap: balance; }
-h3 { font-size: 14px; margin: 0; font-weight: 600; }
-.sub { color: var(--muted); font-size: 13px; }
+    <section class="grid-4" id="kpiGrid">
+      <div class="card"><div class="label">Jami dokumentlar</div><div class="value" id="kpiTotal">0</div><div class="sub">Supabase bazasidan</div></div>
+      <div class="card"><div class="label">MATCH (Tasdiqlangan)</div><div class="value" id="kpiMatch">0</div><div class="sub">Raqam mos kelgan</div></div>
+      <div class="card"><div class="label">Ogohlantirish / Xato</div><div class="value" id="kpiErr">0</div><div class="sub">MISMATCH / TOPILMADI</div></div>
+      <div class="card"><div class="label">Aniqlik darajasi</div><div class="value" id="kpiAcc">0%</div><div class="sub">MATCH / Jami nisbati</div></div>
+    </section>
 
-/* buttons */
-.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 7px 12px; cursor: pointer; font-weight: 500; white-space: nowrap; box-shadow: var(--shadow); }
-.btn:hover { border-color: var(--muted); }
-.btn.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
-.btn.pri:hover { filter: brightness(1.08); }
-.btn.sm { padding: 4px 9px; font-size: 13px; }
-.btn.danger { color: var(--crit); border-color: var(--crit); }
-.btn.danger.on { background: var(--crit); color: #fff; }
-.btn.ghost { background: transparent; box-shadow: none; }
+    <div class="table-wrap">
+      <div class="table-head">
+        <h3 id="tableTitle">So‘nggi kelgan dokumentlar</h3>
+        <input class="search" id="searchInput" placeholder="SAP, ID yoki raqam qidirish..." oninput="renderTable()" />
+      </div>
+      <div id="tableContainer"></div>
+    </div>
+  </main>
 
-/* panels */
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); min-width: 0; }
-.panel-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.panel-b { padding: 16px; }
-.cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
-
-/* fleet bar */
-.fleet { display: flex; flex-direction: column; gap: 12px; }
-.fleet-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.fleet-total { font-family: var(--font-display); font-size: 44px; font-weight: 700; line-height: 1; }
-.bar { display: flex; height: 14px; border-radius: 3px; overflow: hidden; background: var(--done-soft); gap: 2px; }
-.bar > span { display: block; min-width: 4px; }
-.seg-bosh { background: var(--warn); } .seg-yolda { background: var(--accent); } .seg-yuklanmoqda { background: var(--ok); } .seg-tamir { background: var(--crit); }
-.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; }
-.legend div { display: flex; align-items: center; gap: 8px; }
-.legend i { width: 10px; height: 10px; border-radius: 2px; flex: none; }
-.legend b { font-family: var(--font-display); font-size: 22px; line-height: 1; min-width: 22px; }
-
-/* chips */
-.chip { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.st-bosh, .st-kutmoqda, .warn { background: var(--warn-soft); color: var(--warn); }
-.st-yolda { background: var(--accent-soft); color: var(--accent); }
-.st-yuklanmoqda, .st-yetkazildi, .good { background: var(--ok-soft); color: var(--ok); }
-.st-tamir, .bad { background: var(--crit-soft); color: var(--crit); }
-.st-tolandi { background: var(--done-soft); color: var(--done); }
-
-/* lists */
-.list { display: flex; flex-direction: column; }
-.item { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
-.item:last-child { border-bottom: 0; }
-.row { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
-.route { font-weight: 600; font-size: 15px; }
-.route em { font-style: normal; color: var(--muted); padding: 0 4px; }
-.meta { color: var(--muted); font-size: 13px; display: flex; gap: 4px 14px; flex-wrap: wrap; }
-.sugg { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.sugg .lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-.pick { border: 1px solid var(--accent); background: var(--surface); color: var(--fg); border-radius: 6px; padding: 5px 10px; cursor: pointer; display: flex; flex-direction: column; text-align: left; line-height: 1.25; }
-.pick:hover { background: var(--accent-soft); }
-.pick b { font-family: var(--font-mono); font-weight: 500; font-size: 13px; }
-.pick small { color: var(--muted); font-size: 12px; }
-.pick.near { border-width: 2px; }
-.idle { font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1; padding: 4px 9px; border-radius: 4px; background: var(--done-soft); color: var(--done); min-width: 58px; text-align: center; }
-.idle small { display: block; font-family: var(--font-body); font-size: 10px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; }
-.idle.w { background: var(--warn-soft); color: var(--warn); } .idle.c { background: var(--crit-soft); color: var(--crit); }
-.empty { padding: 28px 16px; text-align: center; color: var(--muted); }
-
-/* tables */
-.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.toolbar .grow { flex: 1 1 200px; min-width: 0; }
-input[type="text"], input[type="search"], input[type="number"], input[type="date"], input[type="tel"], select, textarea { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; min-width: 0; }
-input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
-.filters { display: flex; gap: 6px; flex-wrap: wrap; }
-.fchip { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 4px 11px; cursor: pointer; font-size: 13px; }
-.fchip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-.scroll { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; min-width: 760px; }
-th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 9px 12px; border-bottom: 1px solid var(--line); background: var(--surface2); white-space: nowrap; }
-td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-tr:last-child td { border-bottom: 0; }
-td.r, th.r { text-align: right; white-space: nowrap; }
-.plate { font-family: var(--font-mono); font-weight: 500; font-size: 14px; white-space: nowrap; }
-.sel-chip { width: auto; border: 0; border-radius: 10px; padding: 2px 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
-.pos { color: var(--ok); font-weight: 600; } .neg { color: var(--crit); font-weight: 600; }
-.acts { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
-
-/* report */
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
-.stat small { display: block; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
-.stat b { font-family: var(--font-display); font-size: 28px; line-height: 1.15; font-weight: 700; }
-.stat span { color: var(--muted); font-size: 12px; }
-.hbar { display: flex; align-items: center; gap: 8px; min-width: 120px; }
-.hbar i { display: block; height: 8px; border-radius: 2px; background: var(--accent); min-width: 2px; }
-.hbar i.n { background: var(--crit); }
-
-/* modal */
-.ov { position: fixed; inset: 0; background: rgba(8, 14, 20, .55); z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); overflow-y: auto; }
-.modal { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; width: 100%; max-width: 640px; margin-block: auto; }
-.modal-h { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.modal-b { padding: 16px 18px; }
-.modal-f { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: var(--surface2); border-radius: 0 0 10px 10px; }
-.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 520px) { .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); } }
-label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; min-width: 0; }
-label.full { grid-column: 1 / -1; }
-.hint { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 12px; }
-.calc { background: var(--surface2); border: 1px dashed var(--line); border-radius: 6px; padding: 8px 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; grid-column: 1 / -1; }
-.pickrow { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 10px 12px; cursor: pointer; text-align: left; }
-.pickrow:hover { border-color: var(--accent); background: var(--accent-soft); }
-.toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 6px; z-index: 60; max-width: calc(100% - 32px); font-weight: 500; }
-.banner { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 8px 12px; font-size: 13px; }
-@media (prefers-reduced-motion: no-preference) { .toast { animation: up .18s ease-out; } @keyframes up { from { opacity: 0; transform: translate(-50%, 8px); } } }
-</style>
-
-<header class="top">
-  <div class="top-in">
-    <div class="brand"><i></i>Fura Nazorat</div>
-    <div class="sync local" id="sync"><b></b><span>Yuklanmoqda…</span></div>
-    <nav class="tabs" role="tablist" id="tabs"></nav>
+  <!-- Dokument Modal -->
+  <div class="modal-bg" id="docModal">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('docModal')">&times;</button>
+      <h3 id="mTitle" style="font-size:16px;">Dokument tafsilotlari</h3>
+      <p id="mMeta" style="font-size:12px;color:var(--muted);margin-top:6px;"></p>
+      <div id="mBody"></div>
+    </div>
   </div>
-</header>
-<div class="wrap"><main id="main"></main></div>
-<div id="modalRoot"></div>
-<div id="toastRoot"></div>
 
-<script>
-(function () {
-  "use strict";
-  var $ = function (s) { return document.querySelector(s); };
-  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  var fmt = function (n) { return Math.round(Number(n) || 0).toLocaleString("ru-RU").replace(/[  ]/g, " "); };
-  var pad = function (n) { return String(n).padStart(2, "0"); };
-  var toStr = function (d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
-  var todayStr = function () { return toStr(new Date()); };
-  var addDays = function (s, n) { var d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return toStr(d); };
-  var dayDiff = function (a, b) { return Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 864e5); };
-  var MON = ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avg", "sen", "okt", "noy", "dek"];
-  var MONFULL = ["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"];
-  var dshort = function (s) { if (!s) return "—"; var p = s.split("-"); return Number(p[2]) + "-" + MON[Number(p[1]) - 1]; };
-  var norm = function (s) { return String(s || "").toLowerCase().replace(/['’ʻʼ`‘]/g, "ʻ").trim(); };
-  var uid = function () { return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); };
-  var num = function (v) { var n = Number(v); return isFinite(n) ? n : 0; };
+  <!-- Supabase Settings Modal -->
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal" style="max-width:480px;">
+      <button class="modal-close" onclick="closeModal('settingsModal')">&times;</button>
+      <h3 style="font-size:16px;">Supabase Ulanish</h3>
+      <div class="field">
+        <label>Project URL</label>
+        <input id="cfgUrl" />
+      </div>
+      <div class="field">
+        <label>Anon / Publishable Key</label>
+        <input id="cfgKey" />
+      </div>
+      <button class="refresh-btn" style="margin-top:16px;width:100%;" onclick="saveSettings()">Saqlash va ulash</button>
+    </div>
+  </div>
 
-  var TS = { bosh: "Boʻsh", yolda: "Yoʻlda", yuklanmoqda: "Yuklanmoqda", tamir: "Taʼmirda" };
-  var LS = { kutmoqda: "Fura kutmoqda", yolda: "Yoʻlda", yetkazildi: "Yetkazildi", tolandi: "Toʻlandi" };
-  var CITIES = ["Toshkent", "Samarqand", "Buxoro", "Namangan", "Andijon", "Fargʻona", "Nukus", "Qarshi", "Termiz", "Navoiy", "Urganch", "Jizzax", "Guliston", "Qoʻqon", "Margʻilon"];
-  var TYPES = ["Tentli", "Refrijerator", "Konteyner", "Bortli", "Sisterna", "Samosval"];
+  <script>
+    const DEFAULT_URL = "https://yyemsryuncqekvrpjwfn.supabase.co";
+    const DEFAULT_KEY = "sb_publishable_Ub5lF3wwORvIwB9Mz8b8YA_7GlsJfuj";
 
-  var state = { trucks: [], loads: [], tab: "bosh", tq: "", ts: "all", lq: "", ls: "all", month: "", rt: false, rl: false };
-  var store = { mode: "local", db: null };
-  try { var t0 = localStorage.getItem("fn.tab"); if (t0) state.tab = t0; } catch (e) {}
+    let supaUrl = localStorage.getItem("vst_supa_url") || DEFAULT_URL;
+    let supaKey = localStorage.getItem("vst_supa_key") || DEFAULT_KEY;
+    let sb = null;
+    let allDocs = [];
+    let currentTab = "overview";
 
-  /* ---------- saqlash ---------- */
-  function persistLocal() { try { localStorage.setItem("fn.data", JSON.stringify({ trucks: state.trucks, loads: state.loads })); } catch (e) {} }
-  function toast(msg) {
-    var r = $("#toastRoot"); r.innerHTML = '<div class="toast" role="status">' + esc(msg) + "</div>";
-    clearTimeout(toast.t); toast.t = setTimeout(function () { r.innerHTML = ""; }, 2800);
-  }
-  async function put(kind, obj) {
-    if (store.mode === "db") {
-      try { await store.db.collection(kind).doc(obj.id).set(JSON.parse(JSON.stringify(obj))); return true; }
-      catch (e) { toast("Saqlab boʻlmadi. Ruxsat yoki ulanishni tekshiring."); return false; }
-    }
-    var arr = state[kind], i = arr.findIndex(function (x) { return x.id === obj.id; });
-    if (i < 0) arr.push(obj); else arr[i] = obj;
-    persistLocal(); return true;
-  }
-  async function del(kind, id) {
-    if (store.mode === "db") {
-      try { await store.db.collection(kind).doc(id).delete(); return true; }
-      catch (e) { toast("Oʻchirib boʻlmadi."); return false; }
-    }
-    state[kind] = state[kind].filter(function (x) { return x.id !== id; });
-    persistLocal(); return true;
-  }
-  function setSync() {
-    var el = $("#sync");
-    if (store.mode === "db") { el.className = "sync"; el.innerHTML = "<b></b><span>Umumiy bazaga ulangan</span>"; }
-    else { el.className = "sync local"; el.innerHTML = "<b></b><span>Faqat shu brauzerda saqlanadi</span>"; }
-  }
-  async function initStore() {
-    var db = null;
-    try { if (window.claude && window.claude.use) db = await window.claude.use("db"); } catch (e) { db = null; }
-    if (db) {
-      store.mode = "db"; store.db = db;
-      var onErr = function () { toast("Bazaga ulanishda xatolik."); state.rt = state.rl = true; render(); };
-      db.collection("trucks").onSnapshot(function (s) {
-        state.trucks = s.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); });
-        state.rt = true; render();
-      }, onErr);
-      db.collection("loads").onSnapshot(function (s) {
-        state.loads = s.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); });
-        state.rl = true; render();
-      }, onErr);
-    } else {
-      try { var raw = JSON.parse(localStorage.getItem("fn.data") || "null"); if (raw) { state.trucks = raw.trucks || []; state.loads = raw.loads || []; } } catch (e) {}
-      state.rt = state.rl = true; render();
-    }
-    setSync();
-  }
-
-  /* ---------- hisob-kitob ---------- */
-  var idleDays = function (t) { return t.status === "bosh" && t.freeSince ? Math.max(0, dayDiff(t.freeSince, todayStr())) : 0; };
-  var profit = function (l) { return num(l.price) - num(l.fuel) - num(l.pay) - num(l.other); };
-  var cost = function (l) { return num(l.fuel) + num(l.pay) + num(l.other); };
-  var truckById = function (id) { return state.trucks.find(function (t) { return t.id === id; }); };
-  var plateOf = function (id) { var t = truckById(id); return t ? t.plate : "—"; };
-  function suggest(load) {
-    var from = norm(load.from);
-    return state.trucks.filter(function (t) { return t.status === "bosh" && num(t.cap) >= num(load.tons); })
-      .map(function (t) { return { t: t, near: norm(t.loc) === from, idle: idleDays(t) }; })
-      .sort(function (a, b) { return (b.near - a.near) || (b.idle - a.idle); });
-  }
-  function freeTruckPatch(t, loc) { return Object.assign({}, t, { status: "bosh", loc: loc || t.loc, freeSince: todayStr(), eta: "" }); }
-  function truckStatusPatch(t, st) {
-    var n = Object.assign({}, t, { status: st });
-    if (st === "bosh") { if (!n.freeSince) n.freeSince = todayStr(); n.eta = ""; } else n.freeSince = "";
-    return n;
-  }
-  async function assign(loadId, truckId) {
-    var l = state.loads.find(function (x) { return x.id === loadId; }), t = truckById(truckId);
-    if (!l || !t) return;
-    var eta = l.eta || addDays(todayStr(), Math.max(1, Math.ceil(num(l.km) / 600)));
-    var nl = Object.assign({}, l, { truckId: truckId, status: "yolda", eta: eta });
-    var nt = Object.assign({}, t, { status: "yolda", loc: l.from + " → " + l.to, eta: eta, freeSince: "" });
-    if (await put("loads", nl)) await put("trucks", nt);
-    toast(t.plate + " biriktirildi. Xarajatlarni Reyslar boʻlimida kiriting.");
-    closeModal(); render();
-  }
-  async function setLoadStatus(loadId, st) {
-    var l = state.loads.find(function (x) { return x.id === loadId; }); if (!l) return;
-    var wasRoad = l.status === "yolda";
-    if (!(await put("loads", Object.assign({}, l, { status: st })))) return;
-    if (wasRoad && (st === "yetkazildi" || st === "tolandi")) {
-      var t = truckById(l.truckId); if (t) await put("trucks", freeTruckPatch(t, l.to));
-    }
-    toast(st === "yetkazildi" ? "Yuk yetkazildi, fura boʻsh deb belgilandi" : "Toʻlov qabul qilindi");
-    render();
-  }
-
-  /* ---------- umumiy bo'laklar ---------- */
-  function idleBadge(t) {
-    var d = idleDays(t), c = d >= 7 ? "c" : d >= 3 ? "w" : "";
-    return '<div class="idle ' + c + ' num">' + d + "<small>kun boʻsh</small></div>";
-  }
-  function emptyData() {
-    return '<div class="panel"><div class="empty"><h2 style="margin-bottom:6px">Hali maʼlumot yoʻq</h2>' +
-      '<p style="margin:0 0 16px">Furalaringizni va yuklarni qoʻshing. Dastur boʻsh turgan furalarni va foyda hisobini oʻzi koʻrsatadi.</p>' +
-      '<div class="toolbar" style="justify-content:center"><button class="btn pri" data-act="add-truck">+ Fura qoʻshish</button>' +
-      '<button class="btn" data-act="add-load">+ Yuk qoʻshish</button><button class="btn" data-act="sample">Namuna maʼlumot yuklash</button></div></div></div>';
-  }
-  function renderTabs() {
-    var waiting = state.loads.filter(function (l) { return l.status === "kutmoqda"; }).length;
-    var tabs = [["bosh", "Boshqaruv", waiting ? waiting : ""], ["trucks", "Furalar", state.trucks.length || ""], ["loads", "Reyslar va yuklar", state.loads.length || ""], ["report", "Hisobot", ""]];
-    $("#tabs").innerHTML = tabs.map(function (t) {
-      return '<button class="tab" role="tab" id="tab-' + t[0] + '" aria-selected="' + (state.tab === t[0]) + '" data-act="tab" data-a="' + t[0] + '">' + t[1] + (t[2] !== "" ? '<span class="cnt">' + t[2] + "</span>" : "") + "</button>";
-    }).join("");
-  }
-
-  /* ---------- Boshqaruv ---------- */
-  function viewDash() {
-    var T = state.trucks, c = { bosh: 0, yolda: 0, yuklanmoqda: 0, tamir: 0 };
-    T.forEach(function (t) { c[t.status] = (c[t.status] || 0) + 1; });
-    var total = T.length || 1, cols = { bosh: "seg-bosh", yolda: "seg-yolda", yuklanmoqda: "seg-yuklanmoqda", tamir: "seg-tamir" };
-    var bar = ["bosh", "yolda", "yuklanmoqda", "tamir"].filter(function (k) { return c[k]; }).map(function (k) { return '<span class="' + cols[k] + '" style="flex:' + c[k] + '" title="' + TS[k] + ": " + c[k] + '"></span>'; }).join("");
-    var legend = ["bosh", "yolda", "yuklanmoqda", "tamir"].map(function (k) { return '<div><i class="' + cols[k] + '"></i><b class="num">' + c[k] + "</b><span>" + TS[k] + "</span></div>"; }).join("");
-    var fleet = '<div class="panel"><div class="panel-b fleet"><div class="fleet-top"><span class="fleet-total num">' + T.length + '</span><span class="sub">ta fura, bugun ' + dshort(todayStr()) + '</span></div><div class="bar">' + bar + '</div><div class="legend">' + legend + "</div></div></div>";
-
-    var waiting = state.loads.filter(function (l) { return l.status === "kutmoqda"; }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
-    var wl = waiting.length ? waiting.map(function (l) {
-      var s = suggest(l).slice(0, 3);
-      var sg = s.length ? s.map(function (x) {
-        return '<button class="pick ' + (x.near ? "near" : "") + '" data-act="assignto" data-a="' + l.id + '" data-b="' + x.t.id + '"><b>' + esc(x.t.plate) + "</b><small>" + esc(x.t.loc || "—") + " · " + x.idle + " kun boʻsh" + (x.near ? " · shu yerda" : "") + "</small></button>";
-      }).join("") : '<span class="sub">Mos boʻsh fura yoʻq. Yoʻlda boʻlgan furalarning boʻshash sanasiga qarang.</span>';
-      return '<div class="item"><div class="row"><div class="route">' + esc(l.from) + "<em>→</em>" + esc(l.to) + '</div><span class="num"><b>' + fmt(l.price) + '</b> <span class="sub">soʻm</span></span></div>' +
-        '<div class="meta"><span>' + esc(l.client) + "</span><span>" + esc(l.cargo || "yuk") + '</span><span class="num">' + num(l.tons) + ' t</span><span>' + dshort(l.date) + "</span></div>" +
-        '<div class="sugg"><span class="lbl">Biriktirish</span>' + sg + "</div></div>";
-    }).join("") : '<div class="empty">Fura kutayotgan yuk yoʻq.</div>';
-
-    var idle = T.filter(function (t) { return t.status === "bosh"; }).sort(function (a, b) { return idleDays(b) - idleDays(a); });
-    var il = idle.length ? idle.map(function (t) {
-      return '<div class="item"><div class="row"><div><span class="plate">' + esc(t.plate) + '</span> <span class="sub">' + esc(t.type || "") + " " + (t.cap ? num(t.cap) + " t" : "") + '</span><div class="meta"><span>' + esc(t.driver) + "</span><span>" + esc(t.loc || "joyi koʻrsatilmagan") + "</span></div></div>" + idleBadge(t) + "</div></div>";
-    }).join("") : '<div class="empty">Hozir boʻsh turgan fura yoʻq.</div>';
-
-    var soon = T.filter(function (t) { return t.status === "yolda" && t.eta && dayDiff(todayStr(), t.eta) <= 2; }).sort(function (a, b) { return String(a.eta).localeCompare(String(b.eta)); });
-    var sl = soon.length ? soon.map(function (t) {
-      var d = dayDiff(todayStr(), t.eta);
-      return '<div class="item"><div class="row"><div><span class="plate">' + esc(t.plate) + '</span><div class="meta"><span>' + esc(t.loc) + "</span><span>" + esc(t.driver) + '</span></div></div><span class="chip st-yolda">' + (d <= 0 ? "bugun" : d + " kundan keyin") + "</span></div></div>";
-    }).join("") : '<div class="empty">Yaqin 2 kunda boʻshaydigan fura yoʻq.</div>';
-
-    return fleet + '<div class="cols"><section class="panel"><div class="panel-h"><h2>Fura kutayotgan yuklar</h2><button class="btn sm pri" data-act="add-load">+ Yuk</button></div><div class="list">' + wl + "</div></section>" +
-      '<div style="display:flex;flex-direction:column;gap:20px;min-width:0"><section class="panel"><div class="panel-h"><h2>Boʻsh turgan furalar</h2><span class="sub">uzoq turgani yuqorida</span></div><div class="list">' + il + "</div></section>" +
-      '<section class="panel"><div class="panel-h"><h2>Tez orada boʻshaydi</h2></div><div class="list">' + sl + "</div></section></div></div>";
-  }
-
-  /* ---------- Furalar ---------- */
-  function viewTrucks() {
-    var chips = [["all", "Hammasi"]].concat(Object.keys(TS).map(function (k) { return [k, TS[k]]; })).map(function (x) {
-      return '<button class="fchip" aria-pressed="' + (state.ts === x[0]) + '" data-act="ft" data-a="' + x[0] + '">' + x[1] + "</button>";
-    }).join("");
-    return '<div class="toolbar"><h2 style="margin-right:auto">Furalar</h2><button class="btn" data-act="csv-trucks">Excelga (CSV)</button><button class="btn pri" data-act="add-truck">+ Fura</button></div>' +
-      '<div class="toolbar"><div class="grow"><input type="search" id="tq" placeholder="Raqam, haydovchi yoki joy boʻyicha qidirish" value="' + esc(state.tq) + '" aria-label="Qidirish"></div><div class="filters">' + chips + "</div></div>" +
-      '<div class="panel"><div class="scroll" id="tbl"></div></div>';
-  }
-  function fillTrucks() {
-    var q = norm(state.tq);
-    var rows = state.trucks.filter(function (t) {
-      if (state.ts !== "all" && t.status !== state.ts) return false;
-      return !q || norm([t.plate, t.driver, t.loc, t.phone, t.type].join(" ")).indexOf(q) >= 0;
-    }).sort(function (a, b) { return String(a.plate).localeCompare(String(b.plate)); });
-    if (!rows.length) { $("#tbl").innerHTML = '<div class="empty">Mos fura topilmadi.</div>'; return; }
-    $("#tbl").innerHTML = "<table><thead><tr><th>Fura</th><th>Haydovchi</th><th>Holat</th><th>Joylashuv</th><th>Boʻshash</th><th></th></tr></thead><tbody>" + rows.map(function (t) {
-      var sel = '<select class="sel-chip st-' + t.status + '" data-truck-status="' + t.id + '" aria-label="Holat">' + Object.keys(TS).map(function (k) { return '<option value="' + k + '"' + (k === t.status ? " selected" : "") + ">" + TS[k] + "</option>"; }).join("") + "</select>";
-      var when = t.status === "bosh" ? '<span class="chip ' + (idleDays(t) >= 7 ? "bad" : idleDays(t) >= 3 ? "warn" : "st-tolandi") + ' num">' + idleDays(t) + " kun boʻsh</span>"
-        : t.status === "yolda" && t.eta ? '<span class="num">' + dshort(t.eta) + "</span>" : '<span class="sub">—</span>';
-      return '<tr><td><div class="plate">' + esc(t.plate) + '</div><div class="sub">' + esc(t.type || "") + (t.cap ? " · " + num(t.cap) + " t" : "") + "</div></td><td>" + esc(t.driver) + '<div class="sub mono">' + esc(t.phone || "") + "</div></td><td>" + sel + "</td><td>" + esc(t.loc || "—") + (t.note ? '<div class="sub">' + esc(t.note) + "</div>" : "") + "</td><td>" + when + '</td><td class="r"><button class="btn sm" data-act="edit-truck" data-a="' + t.id + '">Tahrirlash</button></td></tr>';
-    }).join("") + "</tbody></table>";
-  }
-
-  /* ---------- Reyslar ---------- */
-  function viewLoads() {
-    var chips = [["all", "Hammasi"]].concat(Object.keys(LS).map(function (k) { return [k, LS[k]]; })).map(function (x) {
-      return '<button class="fchip" aria-pressed="' + (state.ls === x[0]) + '" data-act="fl" data-a="' + x[0] + '">' + x[1] + "</button>";
-    }).join("");
-    return '<div class="toolbar"><h2 style="margin-right:auto">Reyslar va yuklar</h2><button class="btn" data-act="csv-loads">Excelga (CSV)</button><button class="btn pri" data-act="add-load">+ Yuk</button></div>' +
-      '<div class="toolbar"><div class="grow"><input type="search" id="lq" placeholder="Mijoz, yoʻnalish yoki fura raqami boʻyicha qidirish" value="' + esc(state.lq) + '" aria-label="Qidirish"></div><div class="filters">' + chips + "</div></div>" +
-      '<div class="panel"><div class="scroll" id="tbl"></div></div>';
-  }
-  function fillLoads() {
-    var q = norm(state.lq);
-    var rows = state.loads.filter(function (l) {
-      if (state.ls !== "all" && l.status !== state.ls) return false;
-      return !q || norm([l.client, l.from, l.to, l.cargo, plateOf(l.truckId)].join(" ")).indexOf(q) >= 0;
-    }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
-    if (!rows.length) { $("#tbl").innerHTML = '<div class="empty">Mos yuk topilmadi.</div>'; return; }
-    $("#tbl").innerHTML = '<table style="min-width:980px"><thead><tr><th>Sana</th><th>Mijoz va yuk</th><th>Yoʻnalish</th><th class="r">Tonna</th><th>Fura</th><th class="r">Toʻlov</th><th class="r">Xarajat</th><th class="r">Foyda</th><th>Holat</th><th></th></tr></thead><tbody>' + rows.map(function (l) {
-      var assigned = l.status !== "kutmoqda", p = profit(l);
-      var act = l.status === "kutmoqda" ? '<button class="btn sm pri" data-act="assign" data-a="' + l.id + '">Fura biriktirish</button>'
-        : l.status === "yolda" ? '<button class="btn sm" data-act="deliver" data-a="' + l.id + '">Yetkazildi</button>'
-        : l.status === "yetkazildi" ? '<button class="btn sm" data-act="paid" data-a="' + l.id + '">Toʻlandi</button>' : "";
-      return '<tr><td class="num">' + dshort(l.date) + "</td><td>" + esc(l.client) + '<div class="sub">' + esc(l.cargo || "") + '</div></td><td><span class="route" style="font-size:14px">' + esc(l.from) + "<em>→</em>" + esc(l.to) + '</span><div class="sub num">' + (l.km ? num(l.km) + " km" : "") + "</div></td>" +
-        '<td class="r num">' + num(l.tons) + '</td><td class="plate">' + (l.truckId ? esc(plateOf(l.truckId)) : "—") + '</td><td class="r num">' + fmt(l.price) + '</td><td class="r num">' + (assigned ? fmt(cost(l)) : "—") + '</td><td class="r num ' + (assigned ? (p >= 0 ? "pos" : "neg") : "") + '">' + (assigned ? fmt(p) : "—") + '</td><td><span class="chip st-' + l.status + '">' + LS[l.status] + '</span></td><td><div class="acts">' + act + '<button class="btn sm ghost" data-act="edit-load" data-a="' + l.id + '">Tahrir</button></div></td></tr>';
-    }).join("") + "</tbody></table>";
-  }
-
-  /* ---------- Hisobot ---------- */
-  function viewReport() {
-    var months = Array.from(new Set(state.loads.map(function (l) { return String(l.date || "").slice(0, 7); }).filter(Boolean))).sort().reverse();
-    var cur = todayStr().slice(0, 7);
-    if (!state.month || (state.month !== "all" && months.indexOf(state.month) < 0)) state.month = months.indexOf(cur) >= 0 ? cur : (months[0] || "all");
-    var opts = '<option value="all"' + (state.month === "all" ? " selected" : "") + ">Barcha davr</option>" + months.map(function (m) {
-      var p = m.split("-"); return '<option value="' + m + '"' + (state.month === m ? " selected" : "") + ">" + MONFULL[Number(p[1]) - 1] + " " + p[0] + "</option>";
-    }).join("");
-    var L = state.loads.filter(function (l) { return l.status !== "kutmoqda" && (state.month === "all" || String(l.date).slice(0, 7) === state.month); });
-    var inc = 0, exp = 0, tons = 0, owed = 0;
-    L.forEach(function (l) { inc += num(l.price); exp += cost(l); tons += num(l.tons); if (l.status === "yetkazildi") owed += num(l.price); });
-    var pr = inc - exp, margin = inc ? Math.round(pr / inc * 100) : 0;
-    var stats = '<div class="stats"><div class="stat"><small>Reyslar</small><b class="num">' + L.length + '</b><br><span class="num">' + fmt(tons) + ' tonna yuk</span></div>' +
-      '<div class="stat"><small>Daromad</small><b class="num">' + fmt(inc) + '</b><br><span>soʻm</span></div>' +
-      '<div class="stat"><small>Xarajat</small><b class="num">' + fmt(exp) + '</b><br><span>yoqilgʻi, haydovchi, boshqa</span></div>' +
-      '<div class="stat"><small>Foyda</small><b class="num ' + (pr >= 0 ? "pos" : "neg") + '">' + fmt(pr) + '</b><br><span class="num">daromaddan ' + margin + "%</span></div>" +
-      '<div class="stat"><small>Mijozlardan olinadi</small><b class="num">' + fmt(owed) + '</b><br><span>yetkazilgan, toʻlanmagan</span></div></div>';
-
-    function group(keyFn, label) {
-      var m = {};
-      L.forEach(function (l) { var k = keyFn(l); if (!m[k]) m[k] = { k: k, n: 0, inc: 0, pr: 0 }; m[k].n++; m[k].inc += num(l.price); m[k].pr += profit(l); });
-      var arr = Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.pr - a.pr; });
-      var mx = Math.max.apply(null, arr.map(function (x) { return Math.abs(x.pr); }).concat([1]));
-      if (!arr.length) return '<div class="empty">Bu davrda reys yoʻq.</div>';
-      return '<div class="scroll"><table style="min-width:420px"><thead><tr><th>' + label + '</th><th class="r">Reys</th><th class="r">Daromad</th><th>Foyda</th></tr></thead><tbody>' + arr.map(function (x) {
-        return "<tr><td>" + esc(x.k) + '</td><td class="r num">' + x.n + '</td><td class="r num">' + fmt(x.inc) + '</td><td><div class="hbar"><i class="' + (x.pr < 0 ? "n" : "") + '" style="width:' + Math.max(2, Math.round(Math.abs(x.pr) / mx * 90)) + 'px"></i><span class="num ' + (x.pr >= 0 ? "pos" : "neg") + '">' + fmt(x.pr) + "</span></div></td></tr>";
-      }).join("") + "</tbody></table></div>";
-    }
-    var tr = state.trucks.map(function (t) {
-      var mine = L.filter(function (l) { return l.truckId === t.id; });
-      return { t: t, n: mine.length, pr: mine.reduce(function (s, l) { return s + profit(l); }, 0) };
-    }).sort(function (a, b) { return b.pr - a.pr; });
-    var truckTbl = tr.length ? '<div class="scroll"><table style="min-width:420px"><thead><tr><th>Fura</th><th class="r">Reys</th><th class="r">Foyda</th><th class="r">Hozir</th></tr></thead><tbody>' + tr.map(function (x) {
-      return '<tr><td><span class="plate">' + esc(x.t.plate) + '</span> <span class="sub">' + esc(x.t.driver) + '</span></td><td class="r num">' + x.n + '</td><td class="r num ' + (x.pr >= 0 ? "pos" : "neg") + '">' + fmt(x.pr) + '</td><td class="r">' + (x.t.status === "bosh" ? '<span class="chip ' + (idleDays(x.t) >= 3 ? "warn" : "st-tolandi") + ' num">' + idleDays(x.t) + " kun boʻsh</span>" : '<span class="chip st-' + x.t.status + '">' + TS[x.t.status] + "</span>") + "</td></tr>";
-    }).join("") + "</tbody></table></div>" : '<div class="empty">Furalar yoʻq.</div>';
-
-    return '<div class="toolbar"><h2 style="margin-right:auto">Hisobot</h2><label style="flex-direction:row;align-items:center;gap:8px">Davr<select id="month" style="width:auto">' + opts + "</select></label></div>" + stats +
-      '<div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))"><section class="panel"><div class="panel-h"><h2>Yoʻnalishlar boʻyicha</h2></div>' + group(function (l) { return l.from + " → " + l.to; }, "Yoʻnalish") + "</section>" +
-      '<section class="panel"><div class="panel-h"><h2>Mijozlar boʻyicha</h2></div>' + group(function (l) { return l.client || "Nomaʼlum"; }, "Mijoz") + "</section>" +
-      '<section class="panel"><div class="panel-h"><h2>Furalar boʻyicha</h2></div>' + truckTbl + "</section></div>";
-  }
-
-  /* ---------- Modallar ---------- */
-  function closeModal() { $("#modalRoot").innerHTML = ""; }
-  function openModal(title, body, footer) {
-    $("#modalRoot").innerHTML = '<div class="ov" data-act="ov"><div class="modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="modal-h"><h2>' + esc(title) + '</h2><button class="btn sm ghost" data-act="close" aria-label="Yopish">✕</button></div>' + body + "</div></div>";
-    var f = $("#modalRoot input, #modalRoot select"); if (f) f.focus();
-  }
-  var cityList = '<datalist id="cities">' + CITIES.map(function (c) { return '<option value="' + c + '">'; }).join("") + "</datalist>";
-  function opt(list, val) { return list.map(function (x) { return '<option value="' + esc(x) + '"' + (x === val ? " selected" : "") + ">" + esc(x) + "</option>"; }).join(""); }
-
-  function truckForm(id) {
-    var t = id ? truckById(id) : { status: "bosh", type: "Tentli", cap: 20, freeSince: todayStr() };
-    openModal(id ? "Furani tahrirlash" : "Yangi fura",
-      '<form id="truckForm" data-id="' + esc(id || "") + '"><div class="modal-b"><div class="grid2">' +
-      '<label>Davlat raqami<input type="text" id="tf-plate" name="plate" required placeholder="01 A 123 BC" value="' + esc(t.plate || "") + '"></label>' +
-      '<label>Turi<select id="tf-type" name="type">' + opt(TYPES, t.type) + "</select></label>" +
-      '<label>Haydovchi<input type="text" id="tf-driver" name="driver" required value="' + esc(t.driver || "") + '"></label>' +
-      '<label>Telefon<input type="tel" id="tf-phone" name="phone" placeholder="+998 90 000 00 00" value="' + esc(t.phone || "") + '"></label>' +
-      '<label>Sigʻimi (tonna)<input type="number" id="tf-cap" name="cap" min="0" step="0.5" value="' + esc(t.cap || "") + '"></label>' +
-      '<label>Holat<select id="tf-status" name="status">' + Object.keys(TS).map(function (k) { return '<option value="' + k + '"' + (k === t.status ? " selected" : "") + ">" + TS[k] + "</option>"; }).join("") + "</select></label>" +
-      '<label>Hozirgi joy yoki yoʻnalish<input type="text" id="tf-loc" name="loc" list="cities" value="' + esc(t.loc || "") + '"></label>' +
-      '<label>Boʻshash sanasi<input type="date" id="tf-eta" name="eta" value="' + esc(t.eta || "") + '"><span class="hint">Yoʻlda boʻlsa</span></label>' +
-      '<label class="full">Izoh<input type="text" id="tf-note" name="note" value="' + esc(t.note || "") + '"></label></div>' + cityList + '</div>' +
-      '<div class="modal-f"><div>' + (id ? '<button type="button" class="btn danger" data-act="del-truck" data-a="' + id + '">Oʻchirish</button>' : "") + '</div><div style="display:flex;gap:8px"><button type="button" class="btn" data-act="close">Bekor qilish</button><button type="submit" class="btn pri">Saqlash</button></div></div></form>');
-  }
-  function loadForm(id) {
-    var l = id ? state.loads.find(function (x) { return x.id === id; }) : { date: todayStr(), status: "kutmoqda" };
-    var trucks = '<option value="">— biriktirilmagan —</option>' + state.trucks.map(function (t) { return '<option value="' + t.id + '"' + (t.id === l.truckId ? " selected" : "") + ">" + esc(t.plate) + " · " + esc(t.driver) + " (" + TS[t.status] + ")</option>"; }).join("");
-    openModal(id ? "Yukni tahrirlash" : "Yangi yuk",
-      '<form id="loadForm" data-id="' + esc(id || "") + '"><div class="modal-b"><div class="grid2">' +
-      '<label>Sana<input type="date" id="lf-date" name="date" required value="' + esc(l.date) + '"></label>' +
-      '<label>Mijoz<input type="text" id="lf-client" name="client" required value="' + esc(l.client || "") + '"></label>' +
-      '<label>Qayerdan<input type="text" id="lf-from" name="from" list="cities" required value="' + esc(l.from || "") + '"></label>' +
-      '<label>Qayerga<input type="text" id="lf-to" name="to" list="cities" required value="' + esc(l.to || "") + '"></label>' +
-      '<label>Yuk turi<input type="text" id="lf-cargo" name="cargo" placeholder="masalan: sement, meva" value="' + esc(l.cargo || "") + '"></label>' +
-      '<div class="grid2" style="gap:12px"><label>Tonna<input type="number" id="lf-tons" name="tons" min="0" step="0.1" required value="' + esc(l.tons || "") + '"></label><label>Masofa, km<input type="number" id="lf-km" name="km" min="0" value="' + esc(l.km || "") + '"></label></div>' +
-      '<label>Mijoz toʻlovi, soʻm<input type="number" id="lf-price" name="price" min="0" step="1000" required value="' + esc(l.price || "") + '"></label>' +
-      '<label>Yetkazish sanasi<input type="date" id="lf-eta" name="eta" value="' + esc(l.eta || "") + '"></label>' +
-      '<div class="grid3 full" style="grid-column:1/-1"><label>Yoqilgʻi<input type="number" id="lf-fuel" name="fuel" min="0" step="1000" value="' + esc(l.fuel || "") + '"></label><label>Haydovchi haqi<input type="number" id="lf-pay" name="pay" min="0" step="1000" value="' + esc(l.pay || "") + '"></label><label>Boshqa xarajat<input type="number" id="lf-other" name="other" min="0" step="1000" value="' + esc(l.other || "") + '"></label></div>' +
-      '<label>Fura<select id="lf-truck" name="truckId">' + trucks + "</select></label>" +
-      '<label>Holat<select id="lf-status" name="status">' + Object.keys(LS).map(function (k) { return '<option value="' + k + '"' + (k === l.status ? " selected" : "") + ">" + LS[k] + "</option>"; }).join("") + "</select></label>" +
-      '<div class="calc"><span>Xarajat: <b class="num" id="calcCost">0</b> soʻm</span><span>Foyda: <b class="num" id="calcProfit">0</b> soʻm</span></div></div>' + cityList + '</div>' +
-      '<div class="modal-f"><div>' + (id ? '<button type="button" class="btn danger" data-act="del-load" data-a="' + id + '">Oʻchirish</button>' : "") + '</div><div style="display:flex;gap:8px"><button type="button" class="btn" data-act="close">Bekor qilish</button><button type="submit" class="btn pri">Saqlash</button></div></div></form>');
-    calcLoad();
-  }
-  function calcLoad() {
-    var f = $("#loadForm"); if (!f) return;
-    var v = function (n) { return num(f.elements[n].value); };
-    var c = v("fuel") + v("pay") + v("other"), p = v("price") - c;
-    $("#calcCost").textContent = fmt(c); var el = $("#calcProfit"); el.textContent = fmt(p); el.className = "num " + (p >= 0 ? "pos" : "neg");
-  }
-  function assignModal(loadId) {
-    var l = state.loads.find(function (x) { return x.id === loadId; }); if (!l) return;
-    var free = suggest(l);
-    var body = '<div class="modal-b" style="display:flex;flex-direction:column;gap:8px"><div class="meta"><span class="route">' + esc(l.from) + "<em>→</em>" + esc(l.to) + '</span><span class="num">' + num(l.tons) + " t</span><span>" + esc(l.client) + "</span></div>" +
-      (free.length ? free.map(function (x) {
-        return '<button class="pickrow" data-act="assignto" data-a="' + l.id + '" data-b="' + x.t.id + '"><span><b class="plate">' + esc(x.t.plate) + "</b> " + esc(x.t.driver) + '<div class="sub">' + esc(x.t.loc || "—") + " · " + num(x.t.cap) + " t" + (x.near ? " · yuk joyida" : "") + "</div></span>" + idleBadge(x.t) + "</button>";
-      }).join("") : '<div class="empty">Sigʻimi yetadigan boʻsh fura yoʻq.</div>') + "</div>";
-    openModal("Fura tanlang", body);
-  }
-
-  /* ---------- CSV ---------- */
-  async function exportCsv(name, head, rows) {
-    var q = function (v) { v = String(v == null ? "" : v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-    var txt = "﻿sep=;\n" + [head].concat(rows).map(function (r) { return r.map(q).join(";"); }).join("\n");
-    var d = null; try { d = await window.claude.use("downloads"); } catch (e) {}
-    if (!d) { toast("Bu koʻrinishda yuklab olish mavjud emas."); return; }
-    try { await d.save({ filename: name, data: txt }); toast("Fayl saqlandi"); }
-    catch (e) { if (!e || e.code !== "declined") toast("Faylni saqlab boʻlmadi."); }
-  }
-
-  /* ---------- Namuna ---------- */
-  async function loadSample() {
-    var T = todayStr(), a = function (n) { return addDays(T, n); }, id = function () { return "s" + uid(); };
-    var tr = [
-      ["01 A 482 BA", "Akmal Karimov", "+998 90 111 22 01", "Tentli", 20, "bosh", "Toshkent", a(-5), ""],
-      ["01 B 715 CA", "Bobur Yusupov", "+998 90 111 22 02", "Refrijerator", 20, "yolda", "Toshkent → Samarqand", "", a(1)],
-      ["30 C 208 DA", "Dilshod Rahimov", "+998 90 111 22 03", "Tentli", 22, "bosh", "Samarqand", a(-1), ""],
-      ["10 D 366 EA", "Eldor Tursunov", "+998 90 111 22 04", "Konteyner", 20, "yuklanmoqda", "Buxoro", "", ""],
-      ["25 E 941 FA", "Farrux Normatov", "+998 90 111 22 05", "Tentli", 20, "tamir", "Namangan", "", ""],
-      ["01 F 530 GA", "Jasur Qodirov", "+998 90 111 22 06", "Bortli", 24, "yolda", "Fargʻona → Toshkent", "", a(2)],
-      ["80 G 127 HA", "Sardor Aliyev", "+998 90 111 22 07", "Tentli", 20, "bosh", "Buxoro", a(-8), ""],
-      ["40 H 659 IA", "Otabek Mirzayev", "+998 90 111 22 08", "Refrijerator", 20, "yolda", "Andijon → Nukus", "", a(3)]
-    ].map(function (r) { return { id: id(), plate: r[0], driver: r[1], phone: r[2], type: r[3], cap: r[4], status: r[5], loc: r[6], freeSince: r[7], eta: r[8], note: r[5] === "tamir" ? "Tormoz tizimi taʼmirda" : "", sample: true }; });
-    var P = function (i) { return tr[i].id; };
-    var ld = function (d, client, from, to, cargo, tons, km, price, fuel, pay, other, truck, status, eta) {
-      return { id: id(), date: a(d), client: client, from: from, to: to, cargo: cargo, tons: tons, km: km, price: price, fuel: fuel, pay: pay, other: other, truckId: truck, status: status, eta: eta || "", sample: true };
+    const tabMeta = {
+      overview: ["Asosiy Boshqaruv", "Real vaqtda kelayotgan nakladnoy va ERP holatlari", "So‘nggi kelgan dokumentlar"],
+      sap: ["SAP & TTN Tahlili", "515 va 21 kodi bo‘yicha yuklangan nakladnoylar", "SAP & TTN ro‘yxati"],
+      bots: ["Botlar & Profil Ishlashi", "ttn_filter_bot_v3.py va 2-profil manbalari", "Manba guruhlar bo‘yicha oqim"],
+      alerts: ["Ogohlantirish & Xatolar", "MISMATCH va TOPILMADI holatidagi dokumentlar", "Tekshirish talab qilinadiganlar"],
+      quality: ["Sifat & Aniqlik", "Gemini Vision va raqam taqqoslash natijalari", "Tasdiqlangan (MATCH) dokumentlar"]
     };
-    var lo = [
-      ld(-9, "Zarafshon Qurilish", "Toshkent", "Samarqand", "sement", 20, 300, 6000000, 1150000, 900000, 200000, P(2), "tolandi"),
-      ld(-6, "Sharq Oziq-Ovqat", "Samarqand", "Buxoro", "un", 20, 270, 4800000, 1030000, 800000, 150000, P(6), "yetkazildi"),
-      ld(-4, "Fargʻona Tekstil", "Namangan", "Toshkent", "gazlama", 18, 300, 5000000, 1150000, 850000, 150000, P(0), "yetkazildi"),
-      ld(-1, "Sharq Oziq-Ovqat", "Toshkent", "Samarqand", "muzlatilgan meva", 18, 300, 6500000, 1200000, 900000, 200000, P(1), "yolda", a(1)),
-      ld(-2, "Fargʻona Tekstil", "Fargʻona", "Toshkent", "tekstil", 12, 300, 5200000, 1100000, 850000, 150000, P(5), "yolda", a(2)),
-      ld(-2, "Nukus Agro", "Andijon", "Nukus", "oʻgʻit", 20, 1400, 24000000, 5300000, 3200000, 600000, P(7), "yolda", a(3)),
-      ld(0, "Zarafshon Qurilish", "Toshkent", "Buxoro", "temir armatura", 20, 600, 10500000, 0, 0, 0, "", "kutmoqda"),
-      ld(0, "Oltin Vodiy Savdo", "Samarqand", "Toshkent", "kitoblar va qogʻoz", 18, 300, 5500000, 0, 0, 0, "", "kutmoqda"),
-      ld(0, "Navoiy Kimyo Savdo", "Buxoro", "Toshkent", "mineral oʻgʻit", 22, 600, 10000000, 0, 0, 0, "", "kutmoqda")
-    ];
-    if (store.mode === "db") {
-      for (var i = 0; i < tr.length; i++) await put("trucks", tr[i]);
-      for (var j = 0; j < lo.length; j++) await put("loads", lo[j]);
-    } else { state.trucks = state.trucks.concat(tr); state.loads = state.loads.concat(lo); persistLocal(); }
-    toast("Namuna maʼlumot yuklandi"); render();
-  }
-  async function clearSample() {
-    var T = state.trucks.filter(function (t) { return t.sample; }), L = state.loads.filter(function (l) { return l.sample; });
-    for (var i = 0; i < T.length; i++) await del("trucks", T[i].id);
-    for (var j = 0; j < L.length; j++) await del("loads", L[j].id);
-    toast("Namunalar oʻchirildi"); render();
-  }
 
-  /* ---------- Render ---------- */
-  function render() {
-    renderTabs();
-    var m = $("#main");
-    if (!state.rt || !state.rl) { m.innerHTML = '<div class="panel"><div class="empty">Maʼlumotlar yuklanmoqda…</div></div>'; return; }
-    if (!state.trucks.length && !state.loads.length) { m.innerHTML = emptyData(); return; }
-    var v = state.tab === "trucks" ? viewTrucks() : state.tab === "loads" ? viewLoads() : state.tab === "report" ? viewReport() : viewDash();
-    var hasSample = state.trucks.some(function (t) { return t.sample; }) || state.loads.some(function (l) { return l.sample; });
-    if (hasSample) v = '<div class="banner row"><span>Hozir namuna maʼlumotlar koʻrsatilmoqda. Oʻz furalaringizni qoʻshing.</span><button class="btn sm" data-act="clear-sample">Namunalarni oʻchirish</button></div>' + v;
-    m.innerHTML = v;
-    if (state.tab === "trucks") fillTrucks(); else if (state.tab === "loads") fillLoads();
-  }
-
-  /* ---------- Hodisalar ---------- */
-  document.addEventListener("click", async function (e) {
-    var el = e.target.closest("[data-act]"); if (!el) return;
-    var act = el.dataset.act, a = el.dataset.a, b = el.dataset.b;
-    if (act === "ov") { if (e.target === el) closeModal(); return; }
-    if (act === "close") return closeModal();
-    if (act === "tab") { state.tab = a; try { localStorage.setItem("fn.tab", a); } catch (x) {} return render(); }
-    if (act === "ft") { state.ts = a; return render(); }
-    if (act === "fl") { state.ls = a; return render(); }
-    if (act === "add-truck") return truckForm();
-    if (act === "edit-truck") return truckForm(a);
-    if (act === "add-load") return loadForm();
-    if (act === "edit-load") return loadForm(a);
-    if (act === "assign") return assignModal(a);
-    if (act === "assignto") return assign(a, b);
-    if (act === "deliver") return setLoadStatus(a, "yetkazildi");
-    if (act === "paid") return setLoadStatus(a, "tolandi");
-    if (act === "sample") return loadSample();
-    if (act === "clear-sample") return clearSample();
-    if (act === "del-truck" || act === "del-load") {
-      if (!el.classList.contains("on")) { el.classList.add("on"); el.textContent = "Ha, oʻchirilsin"; return; }
-      if (act === "del-truck") { if (await del("trucks", a)) { closeModal(); toast("Fura oʻchirildi"); render(); } }
-      else {
-        var l = state.loads.find(function (x) { return x.id === a; });
-        if (await del("loads", a)) { if (l && l.status === "yolda" && l.truckId) { var t = truckById(l.truckId); if (t) await put("trucks", freeTruckPatch(t, l.from)); } closeModal(); toast("Yuk oʻchirildi"); render(); }
+    function initClient() {
+      try {
+        sb = window.supabase.createClient(supaUrl, supaKey);
+      } catch (e) {
+        document.getElementById("connStatus").textContent = "● Xato";
       }
-      return;
     }
-    if (act === "csv-trucks") return exportCsv("furalar.csv", ["Raqam", "Haydovchi", "Telefon", "Turi", "Sigʻim (t)", "Holat", "Joylashuv", "Boʻsh kunlar", "Boʻshash sanasi", "Izoh"],
-      state.trucks.map(function (t) { return [t.plate, t.driver, t.phone, t.type, t.cap, TS[t.status], t.loc, idleDays(t), t.eta, t.note]; }));
-    if (act === "csv-loads") return exportCsv("reyslar.csv", ["Sana", "Mijoz", "Yuk", "Qayerdan", "Qayerga", "Tonna", "km", "Toʻlov", "Yoqilgʻi", "Haydovchi haqi", "Boshqa", "Foyda", "Fura", "Holat"],
-      state.loads.map(function (l) { return [l.date, l.client, l.cargo, l.from, l.to, l.tons, l.km, l.price, l.fuel, l.pay, l.other, profit(l), plateOf(l.truckId), LS[l.status]]; }));
-  });
-  document.addEventListener("input", function (e) {
-    if (e.target.id === "tq") { state.tq = e.target.value; fillTrucks(); }
-    else if (e.target.id === "lq") { state.lq = e.target.value; fillLoads(); }
-    else if (e.target.closest && e.target.closest("#loadForm")) calcLoad();
-  });
-  document.addEventListener("change", async function (e) {
-    var s = e.target;
-    if (s.id === "month") { state.month = s.value; return render(); }
-    if (s.dataset && s.dataset.truckStatus) {
-      var t = truckById(s.dataset.truckStatus); if (!t) return;
-      await put("trucks", truckStatusPatch(t, s.value)); render();
-    }
-  });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
-  document.addEventListener("submit", async function (e) {
-    e.preventDefault();
-    var f = e.target, fd = {}; Array.prototype.forEach.call(f.elements, function (el) { if (el.name) fd[el.name] = el.value.trim(); });
-    var id = f.dataset.id;
-    if (f.id === "truckForm") {
-      var old = id ? truckById(id) : null, n = Object.assign({}, old || {}, { id: id || uid(), plate: fd.plate, driver: fd.driver, phone: fd.phone, type: fd.type, cap: num(fd.cap), loc: fd.loc, eta: fd.eta, note: fd.note, status: fd.status });
-      if (n.status === "bosh") { if (!n.freeSince) n.freeSince = todayStr(); } else n.freeSince = "";
-      if (await put("trucks", n)) { closeModal(); toast("Fura saqlandi"); render(); }
-    } else if (f.id === "loadForm") {
-      var prev = id ? state.loads.find(function (x) { return x.id === id; }) : null;
-      var l = Object.assign({}, prev || {}, { id: id || uid(), date: fd.date, client: fd.client, from: fd.from, to: fd.to, cargo: fd.cargo, tons: num(fd.tons), km: num(fd.km), price: num(fd.price), fuel: num(fd.fuel), pay: num(fd.pay), other: num(fd.other), eta: fd.eta, truckId: fd.truckId, status: fd.status });
-      if (l.truckId && l.status === "kutmoqda") l.status = "yolda";
-      if (!l.truckId && l.status === "yolda") l.status = "kutmoqda";
-      if (!(await put("loads", l))) return;
-      if (prev && prev.truckId && prev.truckId !== l.truckId && prev.status === "yolda") { var pt = truckById(prev.truckId); if (pt) await put("trucks", freeTruckPatch(pt, prev.from)); }
-      var tt = l.truckId ? truckById(l.truckId) : null;
-      if (tt) {
-        if (l.status === "yolda") await put("trucks", Object.assign({}, tt, { status: "yolda", loc: l.from + " → " + l.to, eta: l.eta || tt.eta || "", freeSince: "" }));
-        else if ((l.status === "yetkazildi" || l.status === "tolandi") && prev && prev.status === "yolda") await put("trucks", freeTruckPatch(tt, l.to));
-      }
-      closeModal(); toast("Yuk saqlandi"); render();
-    }
-  });
 
-  render();
-  initStore();
-})();
-</script>
+    async function loadDocs() {
+      if (!sb) initClient();
+      const statusEl = document.getElementById("connStatus");
+      try {
+        const { data, error } = await sb
+          .from("documents")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(200);
+        if (error) throw error;
+        allDocs = data || [];
+        statusEl.textContent = "● Live";
+        statusEl.style.color = "#22c55e";
+        updateKPIs();
+        renderTable();
+      } catch (e) {
+        statusEl.textContent = "● Xato";
+        statusEl.style.color = "#ef4444";
+        document.getElementById("tableContainer").innerHTML = `<div class="empty">Supabase ulanishda xato: ${e.message}</div>`;
+      }
+    }
+
+    function updateKPIs() {
+      const total = allDocs.length;
+      const match = allDocs.filter(d => (d.status || "").toUpperCase() === "MATCH").length;
+      const err = total - match;
+      const acc = total ? Math.round((match / total) * 100) : 0;
+      document.getElementById("kpiTotal").textContent = total;
+      document.getElementById("kpiMatch").textContent = match;
+      document.getElementById("kpiErr").textContent = err;
+      document.getElementById("kpiAcc").textContent = acc + "%";
+    }
+
+    function getFilteredDocs() {
+      const q = (document.getElementById("searchInput").value || "").toLowerCase();
+      return allDocs.filter(d => {
+        const st = (d.status || "").toUpperCase();
+        if (currentTab === "alerts" && st === "MATCH") return false;
+        if (currentTab === "quality" && st !== "MATCH") return false;
+        if (!q) return true;
+        return [d.sap_code, d.order_id, d.img_plate, d.tg_plate, d.source_chat, d.status]
+          .join(" ").toLowerCase().includes(q);
+      });
+    }
+
+    function renderTable() {
+      const docs = getFilteredDocs();
+      if (!docs.length) {
+        document.getElementById("tableContainer").innerHTML = `<div class="empty">Hozircha bu bo‘limda dokument yo‘q.</div>`;
+        return;
+      }
+      const rows = docs.map((d, i) => {
+        const st = (d.status || "MATCH").toUpperCase();
+        const cls = st === "MATCH" ? "match" : (st === "MISMATCH" ? "mismatch" : "warn");
+        const dt = d.created_at ? new Date(d.created_at).toLocaleString("uz-UZ") : "-";
+        return `<tr>
+          <td><strong>${d.sap_code || "-"}</strong></td>
+          <td>${d.order_id || "-"}</td>
+          <td>${d.img_plate || "-"} / ${d.tg_plate || "-"}</td>
+          <td><span class="badge ${cls}">${st}</span></td>
+          <td>${d.erp_status || "-"}</td>
+          <td style="color:var(--muted);font-size:12px;">${dt}</td>
+          <td><button class="view-btn" onclick="openDoc('${d.id}')">Ko‘rish</button></td>
+        </tr>`;
+      }).join("");
+      document.getElementById("tableContainer").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>SAP Kodi</th><th>Buyurtma ID</th><th>Raqam (Rasm / TG)</th>
+              <th>Status</th><th>ERP Holati</th><th>Vaqt</th><th></th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
+
+    function openDoc(id) {
+      const d = allDocs.find(x => x.id === id);
+      if (!d) return;
+      document.getElementById("mTitle").textContent = `SAP: ${d.sap_code || "-"} (${d.status || "-"})`;
+      document.getElementById("mMeta").textContent = `Order ID: ${d.order_id || "-"} • Rasm: ${d.img_plate || "-"} • TG: ${d.tg_plate || "-"} • Manba: ${d.source_chat || "-"}`;
+      let html = d.photo_url
+        ? `<img src="${d.photo_url}" alt="Nakladnoy" />`
+        : `<div class="empty" style="border:1px dashed var(--border);border-radius:10px;margin-top:12px;">Rasm biriktirilmagan</div>`;
+      if (d.raw_text) {
+        html += `<pre style="margin-top:12px;background:#0a0a0c;padding:12px;border-radius:8px;font-size:12px;white-space:pre-wrap;color:var(--muted);border:1px solid var(--border);">${d.raw_text}</pre>`;
+      }
+      document.getElementById("mBody").innerHTML = html;
+      document.getElementById("docModal").classList.add("open");
+    }
+
+    function openSettings() {
+      document.getElementById("cfgUrl").value = supaUrl;
+      document.getElementById("cfgKey").value = supaKey;
+      document.getElementById("settingsModal").classList.add("open");
+    }
+
+    function saveSettings() {
+      supaUrl = document.getElementById("cfgUrl").value.trim() || DEFAULT_URL;
+      supaKey = document.getElementById("cfgKey").value.trim() || DEFAULT_KEY;
+      localStorage.setItem("vst_supa_url", supaUrl);
+      localStorage.setItem("vst_supa_key", supaKey);
+      closeModal("settingsModal");
+      initClient();
+      loadDocs();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    document.querySelectorAll("#nav button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#nav button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentTab = btn.dataset.tab;
+        const [t, s, tbl] = tabMeta[currentTab];
+        document.getElementById("pageTitle").textContent = t;
+        document.getElementById("pageSub").textContent = s;
+        document.getElementById("tableTitle").textContent = tbl;
+        renderTable();
+      });
+    });
+
+    initClient();
+    loadDocs();
+    setInterval(loadDocs, 15000);
+  </script>
+</body>
+</html>
