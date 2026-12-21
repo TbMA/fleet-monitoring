@@ -61,6 +61,37 @@
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl5ZW1zcnl1bmNxZWt2cnBqd2ZuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3NzczOTEsImV4cCI6MjExMzM1MzM5MX0.7Y-d5aWCMYOvWwCHF8iGBb6TKe0GYH08OvuaQzcZ2es";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    // Asosiy distribyutorlar ro'yxati (dublikat bo'lmasligi uchun)
+    const KNOWN_DISTRIBUTORS = [
+      "ASSORTI DISCOUNT MARKET OOO",
+      "BENCHMARK DISTRIBUTION OOO",
+      "GLOBAL UNITED PRESTIGE OOO",
+      "JI BEVERAGE SOLUTIONS OOO",
+      "MISSION FOODS OOO",
+      "POSITI OOO",
+      "REDTEAM OOO",
+      "SHINE DRINK CHP",
+      "TAKLOG MD OOO",
+      "Y UB LAVKA IP OOO"
+    ];
+
+    function normalizeDistributor(raw) {
+      if (!raw) return "NOMA'LUM";
+      const clean = raw
+        .toUpperCase()
+        .replace(/["'«»]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      for (const name of KNOWN_DISTRIBUTORS) {
+        const key = name.replace(/\s+(OOO|CHP|LLC|IP OOO)$/i, "").trim();
+        if (clean.includes(key)) {
+          return name;
+        }
+      }
+      return clean;
+    }
+
     let allRows = [];
     let currentTab = "REYSTER_GP";
 
@@ -73,10 +104,12 @@
     function buildAkt(list) {
       const map = {};
       list.forEach(r => {
-        const d = r.distributor || "NOMA'LUM";
+        const d = normalizeDistributor(r.distributor);
         map[d] = (map[d] || 0) + 1;
       });
-      return Object.entries(map).map(([distributor, qty]) => ({ distributor, qty }));
+      return Object.entries(map)
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([distributor, qty]) => ({ distributor, qty }));
     }
 
     async function loadData() {
@@ -152,7 +185,7 @@
               <td class="px-3 py-2"></td>
               <td class="px-3 py-2">${j === 0 ? (r.ttn_number || "") : ""}</td>
               <td class="px-3 py-2">${j === 0 ? (r.dispatch_date || "") : ""}</td>
-              <td class="px-3 py-2">${j === 0 ? (r.distributor || "") : ""}</td>
+              <td class="px-3 py-2">${j === 0 ? normalizeDistributor(r.distributor) : ""}</td>
               <td class="px-3 py-2">${j === 0 ? (r.plate_number || "") : ""}</td>
               ${isGp ? `<td class="px-3 py-2">${j === 0 ? (r.delivery_date || "") : ""}</td>` : ''}
             </tr>`;
@@ -217,7 +250,7 @@
         const items = Array.isArray(r.items) && r.items.length ? r.items : [{ name: "-", qty: "" }];
         items.forEach((it, j) => {
           if (j === 0) {
-            reyGpData.push([idx + 1, it.name || "-", "", 1, "", it.qty ?? "", r.ttn_number || "", r.dispatch_date || "", r.distributor || "", r.plate_number || "", r.delivery_date || "", ""]);
+            reyGpData.push([idx + 1, it.name || "-", "", 1, "", it.qty ?? "", r.ttn_number || "", r.dispatch_date || "", normalizeDistributor(r.distributor), r.plate_number || "", r.delivery_date || "", ""]);
           } else {
             reyGpData.push(["", it.name || "-", "", "", "", it.qty ?? "", "", "", "", "", "", ""]);
           }
@@ -239,7 +272,7 @@
         const items = Array.isArray(r.items) && r.items.length ? r.items : [{ name: "STANDARD PALLET", qty: "" }];
         items.forEach((it, j) => {
           if (j === 0) {
-            reyObrData.push([idx + 1, it.name || "-", "", it.qty ?? "", r.ttn_number || "", r.dispatch_date || "", r.distributor || "", r.plate_number || "", ""]);
+            reyObrData.push([idx + 1, it.name || "-", "", it.qty ?? "", r.ttn_number || "", r.dispatch_date || "", normalizeDistributor(r.distributor), r.plate_number || "", ""]);
           } else {
             reyObrData.push(["", it.name || "-", "", it.qty ?? "", "", "", "", "", ""]);
           }
