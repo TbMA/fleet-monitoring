@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>888S Reestr — SARA LOGISTIC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #0b1116; color: #e2e8f0; }
+    .card { background-color: #11181f; border: 1px solid #1e2933; border-radius: 12px; }
+    .tab-active { background: #10b981; color: #052e16; font-weight: 600; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1116; }
+    ::-webkit-scrollbar-thumb { background: #1e2933; border-radius: 4px; }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-6">
+  <div class="max-w-7xl mx-auto">
+    <!-- Yuqori panel -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm text-slate-200 transition">
+          ← Asosiy Dashboard
+        </a>
+        <h1 class="text-xl md:text-2xl font-bold text-white">888S Reestr (SARA LOGISTIC)</h1>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <select id="monthSelect" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white">
+          <option value="2026-12" selected>Dekabr 2026</option>
+          <option value="2027-01">Yanvar 2027</option>
+          <option value="2027-02">Fevral 2027</option>
+          <option value="2026-11">Noyabr 2026</option>
+        </select>
+        <button id="exportBtn" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium text-white transition">
+          Excel yuklab olish (.xlsx)
+        </button>
+      </div>
+    </div>
+
+    <!-- Tablar -->
+    <div class="flex flex-wrap gap-2 mb-4">
+      <button data-tab="REYSTER_GP" class="tab-btn tab-active px-4 py-2 rounded-lg border border-slate-700 text-sm">REYSTER GP</button>
+      <button data-tab="AKT_GP" class="tab-btn px-4 py-2 rounded-lg border border-slate-700 bg-slate-900 text-sm">AKT GP</button>
+      <button data-tab="REYSTER_OBR" class="tab-btn px-4 py-2 rounded-lg border border-slate-700 bg-slate-900 text-sm">REYSTER OBR</button>
+      <button data-tab="AKT_OBR" class="tab-btn px-4 py-2 rounded-lg border border-slate-700 bg-slate-900 text-sm">AKT OBR</button>
+    </div>
+
+    <!-- Jadval -->
+    <div class="card overflow-x-auto">
+      <div id="statusMsg" class="p-4 text-sm text-slate-400">Yuklanmoqda...</div>
+      <table id="dataTable" class="w-full text-sm text-left hidden">
+        <thead id="tableHead" class="bg-slate-900/80 text-slate-300 border-b border-slate-800"></thead>
+        <tbody id="tableBody" class="divide-y divide-slate-800"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // BU YERGA index.html dagi o'zingizning SUPABASE_URL va SUPABASE_ANON_KEY ni qo'ying:
+    const SUPABASE_URL = "https://yyemsryuncqekvrpjwfn.supabase.co";
+    const SUPABASE_ANON_KEY = "BU_YERGA_INDEX_HTML_DAGI_ANON_KEY";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let allRows = [];
+    let currentTab = "REYSTER_GP";
+
+    const monthSelect = document.getElementById("monthSelect");
+    const statusMsg = document.getElementById("statusMsg");
+    const dataTable = document.getElementById("dataTable");
+    const tableHead = document.getElementById("tableHead");
+    const tableBody = document.getElementById("tableBody");
+
+    function buildAkt(list) {
+      const map = {};
+      list.forEach(r => {
+        const d = r.distributor || "NOMA'LUM";
+        map[d] = (map[d] || 0) + 1;
+      });
+      return Object.entries(map).map(([distributor, qty]) => ({ distributor, qty }));
+    }
+
+    async function loadData() {
+      const month = monthSelect.value;
+      const [y, m] = month.split("-").map(Number);
+      const startDate = `${month}-01`;
+      const nextDate = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+
+      statusMsg.textContent = "Yuklanmoqda...";
+      statusMsg.classList.remove("hidden");
+      dataTable.classList.add("hidden");
+
+      const { data, error } = await sb
+        .from("coca_888s_reestr")
+        .select("*")
+        .gte("dispatch_date", startDate)
+        .lt("dispatch_date", nextDate)
+        .order("dispatch_date", { ascending: true });
+
+      if (error) {
+        statusMsg.textContent = "Xato: " + error.message;
+        return;
+      }
+
+      allRows = data || [];
+      render();
+    }
+
+    function render() {
+      const gpList = allRows.filter(r => r.trip_type === "GP");
+      const obrList = allRows.filter(r => r.trip_type === "OBR");
+      const aktGp = buildAkt(gpList);
+      const aktObr = buildAkt(obrList);
+
+      document.querySelector('[data-tab="REYSTER_GP"]').textContent = `REYSTER GP (${gpList.length})`;
+      document.querySelector('[data-tab="AKT_GP"]').textContent = `AKT GP (${aktGp.length})`;
+      document.querySelector('[data-tab="REYSTER_OBR"]').textContent = `REYSTER OBR (${obrList.length})`;
+      document.querySelector('[data-tab="AKT_OBR"]').textContent = `AKT OBR (${aktObr.length})`;
+
+      if (allRows.length === 0) {
+        statusMsg.textContent = "Bu oyda ma'lumot topilmadi.";
+        statusMsg.classList.remove("hidden");
+        dataTable.classList.add("hidden");
+        return;
+      }
+
+      statusMsg.classList.add("hidden");
+      dataTable.classList.remove("hidden");
+
+      if (currentTab === "REYSTER_GP" || currentTab === "REYSTER_OBR") {
+        const isGp = currentTab === "REYSTER_GP";
+        const list = isGp ? gpList : obrList;
+        tableHead.innerHTML = `<tr>
+          <th class="px-3 py-2">№</th>
+          <th class="px-3 py-2">Наименование</th>
+          <th class="px-3 py-2">Кол-во</th>
+          <th class="px-3 py-2">Стоимость рейса</th>
+          <th class="px-3 py-2">ТТН №</th>
+          <th class="px-3 py-2">Дата отправки</th>
+          <th class="px-3 py-2">Дистрибьютор</th>
+          <th class="px-3 py-2">Номер А/маш</th>
+          ${isGp ? '<th class="px-3 py-2">Дата доставки</th>' : ''}
+        </tr>`;
+
+        let html = "";
+        list.forEach((r, idx) => {
+          const items = Array.isArray(r.items) && r.items.length ? r.items : [{ name: "-", qty: "" }];
+          items.forEach((it, j) => {
+            html += `<tr class="hover:bg-slate-800/40">
+              <td class="px-3 py-2">${j === 0 ? idx + 1 : ""}</td>
+              <td class="px-3 py-2">${it.name || "-"}</td>
+              <td class="px-3 py-2">${it.qty ?? ""}</td>
+              <td class="px-3 py-2"></td>
+              <td class="px-3 py-2">${j === 0 ? (r.ttn_number || "") : ""}</td>
+              <td class="px-3 py-2">${j === 0 ? (r.dispatch_date || "") : ""}</td>
+              <td class="px-3 py-2">${j === 0 ? (r.distributor || "") : ""}</td>
+              <td class="px-3 py-2">${j === 0 ? (r.plate_number || "") : ""}</td>
+              ${isGp ? `<td class="px-3 py-2">${j === 0 ? (r.delivery_date || "") : ""}</td>` : ''}
+            </tr>`;
+          });
+        });
+        tableBody.innerHTML = html;
+      } else {
+        const list = currentTab === "AKT_GP" ? aktGp : aktObr;
+        tableHead.innerHTML = `<tr>
+          <th class="px-3 py-2">Наименование услуг</th>
+          <th class="px-3 py-2">Ед. Изм</th>
+          <th class="px-3 py-2">Кол-во</th>
+          <th class="px-3 py-2">Цена</th>
+          <th class="px-3 py-2">Стоимость поставки с НДС</th>
+        </tr>`;
+        tableBody.innerHTML = list.map(a => `
+          <tr class="hover:bg-slate-800/40">
+            <td class="px-3 py-2">${a.distributor}</td>
+            <td class="px-3 py-2">услуга (сум)</td>
+            <td class="px-3 py-2">${a.qty}</td>
+            <td class="px-3 py-2"></td>
+            <td class="px-3 py-2"></td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          b.classList.remove("tab-active");
+          b.classList.add("bg-slate-900");
+        });
+        btn.classList.add("tab-active");
+        btn.classList.remove("bg-slate-900");
+        currentTab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    monthSelect.addEventListener("change", loadData);
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const month = monthSelect.value;
+      const gpList = allRows.filter(r => r.trip_type === "GP");
+      const obrList = allRows.filter(r => r.trip_type === "OBR");
+      const aktGp = buildAkt(gpList);
+      const aktObr = buildAkt(obrList);
+      const wb = XLSX.utils.book_new();
+
+      const aktGpData = [
+        ["Наименование услуг", "Ед. Изм", "Кол-во", "Цена", "Стоимость поставки", "НДС ставка", "НДС сумма", "Стоимость поставки с НДС"],
+        ...aktGp.map(a => [a.distributor, "услуга (сум)", a.qty, "", "", "", "", ""]),
+        ["ИТОГО", "", gpList.length, "", "", "", "", ""]
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aktGpData), "AKT GP");
+
+      const reyGpData = [
+        ["№", "Наименование", "Tashkent(within city)", "Кол-во рейса", "Стоимость рейса", "Кол-во", "ТТН №", "Дата отправки", "Дистрибьютор", "Номер А/маш", "Дата доставки", "Стоимость (Сум) c НДС"]
+      ];
+      gpList.forEach((r, idx) => {
+        const items = Array.isArray(r.items) && r.items.length ? r.items : [{ name: "-", qty: "" }];
+        items.forEach((it, j) => {
+          if (j === 0) {
+            reyGpData.push([idx + 1, it.name || "-", "", 1, "", it.qty ?? "", r.ttn_number || "", r.dispatch_date || "", r.distributor || "", r.plate_number || "", r.delivery_date || "", ""]);
+          } else {
+            reyGpData.push(["", it.name || "-", "", "", "", it.qty ?? "", "", "", "", "", "", ""]);
+          }
+        });
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(reyGpData), "REYSTER GP");
+
+      const aktObrData = [
+        ["Наименование услуг", "Ед. Изм", "Кол-во", "Цена", "Стоимость поставки", "НДС ставка", "НДС сумма", "Стоимость поставки с НДС"],
+        ...aktObr.map(a => [a.distributor, "услуга (сум)", a.qty, "", "", "", "", ""]),
+        ["ИТОГО", "", obrList.length, "", "", "", "", ""]
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aktObrData), "AKT OBR");
+
+      const reyObrData = [
+        ["№", "Наименование", "Tashkent(within city)", "Кол-во", "ТТН №", "Дата отправки", "Дистрибьютор", "Номер А/маш", "Стоимость (Сум) c НДС"]
+      ];
+      obrList.forEach((r, idx) => {
+        const items = Array.isArray(r.items) && r.items.length ? r.items : [{ name: "STANDARD PALLET", qty: "" }];
+        items.forEach((it, j) => {
+          if (j === 0) {
+            reyObrData.push([idx + 1, it.name || "-", "", it.qty ?? "", r.ttn_number || "", r.dispatch_date || "", r.distributor || "", r.plate_number || "", ""]);
+          } else {
+            reyObrData.push(["", it.name || "-", "", it.qty ?? "", "", "", "", "", ""]);
+          }
+        });
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(reyObrData), "REYSTER OBR");
+
+      XLSX.writeFile(wb, `SARA_LOGISTIC_888S_${month}.xlsx`);
+    });
+
+    loadData();
+  </script>
+</body>
+</html>
