@@ -92,7 +92,7 @@
     }
     .refresh-btn:hover { background: var(--surface-hover); }
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
-    .grid-2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; margin-bottom: 20px; }
     .card {
       background: var(--surface);
       backdrop-filter: blur(16px);
@@ -198,21 +198,16 @@
       <button class="refresh-btn" onclick="loadDocs()">↻ Yangilash</button>
     </header>
 
-    <section class="grid-4">
-      <div class="card"><div class="label">Jami dokumentlar</div><div class="value" id="kpiTotal">0</div><div class="sub">Takrorlarsiz (Unique SAP)</div></div>
-      <div class="card"><div class="label">MATCH (Tasdiqlangan)</div><div class="value" id="kpiMatch">0</div><div class="sub">Raqam mos kelgan</div></div>
-      <div class="card"><div class="label">Ogohlantirish / Xato</div><div class="value" id="kpiErr">0</div><div class="sub">MISMATCH / TOPILMADI</div></div>
-      <div class="card"><div class="label">Aniqlik darajasi</div><div class="value" id="kpiAcc">0%</div><div class="sub">MATCH / Jami nisbati</div></div>
-    </section>
+    <section class="grid-4" id="kpiGrid"></section>
 
     <section class="grid-2" id="chartsSection">
       <div class="card">
-        <h3>Kunlik nakladnoylar oqimi</h3>
-        <div class="chart-box"><canvas id="dailyChart"></canvas></div>
+        <h3 id="leftChartTitle">Kunlik nakladnoylar oqimi</h3>
+        <div class="chart-box"><canvas id="leftChart"></canvas></div>
       </div>
       <div class="card">
-        <h3>Status taqsimoti</h3>
-        <div class="chart-box"><canvas id="statusChart"></canvas></div>
+        <h3 id="rightChartTitle">Status taqsimoti</h3>
+        <div class="chart-box"><canvas id="rightChart"></canvas></div>
       </div>
     </section>
 
@@ -253,13 +248,13 @@
     let sb = null;
     let allDocs = [];
     let currentTab = "overview";
-    let dailyChartObj = null;
-    let statusChartObj = null;
+    let leftChartObj = null;
+    let rightChartObj = null;
 
     const tabMeta = {
       overview: ["Asosiy Boshqaruv", "Real vaqtda kelayotgan nakladnoy va ERP holatlari", "So‘nggi kelgan dokumentlar"],
       sap: ["SAP & TTN Tahlili", "515 va 21 kodi bo‘yicha yuklangan nakladnoylar", "SAP & TTN ro‘yxati"],
-      bots: ["Botlar & Profil Ishlashi", "ttn_filter_bot_v3.py va 2-profil manbalari", "Manba guruhlar bo‘yicha oqim"],
+      bots: ["Botlar & Profil Ishlashi", "Manba guruhlar va ERP sinxronlash natijalari", "Bot faoliyati jurnali"],
       alerts: ["Ogohlantirish & Xatolar", "MISMATCH va TOPILMADI holatidagi dokumentlar", "Tekshirish talab qilinadiganlar"],
       quality: ["Sifat & Aniqlik", "Gemini Vision va raqam taqqoslash natijalari", "Tasdiqlangan (MATCH) dokumentlar"]
     };
@@ -280,7 +275,6 @@
           .limit(300);
         if (error) throw error;
 
-        // Dublikat SAP kodlarini saytda bitta qilib ko'rsatish
         const seen = new Set();
         allDocs = (data || []).filter(d => {
           const key = (d.sap_code || d.id || "").trim();
@@ -292,9 +286,7 @@
 
         statusEl.textContent = "● Live";
         statusEl.style.color = "#22c55e";
-        updateKPIs();
-        renderCharts();
-        renderTable();
+        renderAll();
       } catch (e) {
         statusEl.textContent = "● Xato";
         statusEl.style.color = "#ef4444";
@@ -302,73 +294,152 @@
       }
     }
 
-    function updateKPIs() {
+    function cardHtml(label, value, sub) {
+      return `<div class="card"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
+    }
+
+    function renderAll() {
+      const [t, s, tbl] = tabMeta[currentTab];
+      document.getElementById("pageTitle").textContent = t;
+      document.getElementById("pageSub").textContent = s;
+      document.getElementById("tableTitle").textContent = tbl;
+      renderKPIs();
+      renderCharts();
+      renderTable();
+    }
+
+    function renderKPIs() {
       const total = allDocs.length;
       const match = allDocs.filter(d => (d.status || "").toUpperCase() === "MATCH").length;
-      const err = total - match;
+      const mismatch = allDocs.filter(d => (d.status || "").toUpperCase() === "MISMATCH").length;
+      const notFound = allDocs.filter(d => !["MATCH","MISMATCH"].includes((d.status || "").toUpperCase())).length;
+      const sap515 = allDocs.filter(d => (d.sap_code || "").startsWith("515")).length;
+      const sap21 = allDocs.filter(d => (d.sap_code || "").startsWith("21")).length;
+      const uniquePlates = new Set(allDocs.map(d => (d.img_plate || d.tg_plate || "").trim()).filter(Boolean)).size;
+      const erpOk = allDocs.filter(d => (d.erp_status || "").toLowerCase().includes("yuk tushirish")).length;
+      const sources = new Set(allDocs.map(d => (d.source_chat || "Telegram").trim())).size;
+      const withPhoto = allDocs.filter(d => !!d.photo_url).length;
       const acc = total ? Math.round((match / total) * 100) : 0;
-      document.getElementById("kpiTotal").textContent = total;
-      document.getElementById("kpiMatch").textContent = match;
-      document.getElementById("kpiErr").textContent = err;
-      document.getElementById("kpiAcc").textContent = acc + "%";
+      const erpRate = total ? Math.round((erpOk / total) * 100) : 0;
+
+      let html = "";
+      if (currentTab === "overview") {
+        html = cardHtml("Jami dokumentlar", total, "Takrorlarsiz (Unique SAP)")
+             + cardHtml("MATCH (Tasdiqlangan)", match, "Raqam mos kelgan")
+             + cardHtml("Ogohlantirish / Xato", mismatch + notFound, "MISMATCH / TOPILMADI")
+             + cardHtml("Aniqlik darajasi", acc + "%", "MATCH / Jami nisbati");
+      } else if (currentTab === "sap") {
+        html = cardHtml("SAP 515 seriya", sap515, "515... bilan boshlangan")
+             + cardHtml("SAP 21 seriya", sap21, "21... bilan boshlangan")
+             + cardHtml("Unikal mashinalar", uniquePlates, "Takrorlanmas davlat raqam")
+             + cardHtml("ERP yangilangan", erpOk, "Yuk tushirish joyida");
+      } else if (currentTab === "bots") {
+        html = cardHtml("Faol manbalar", sources, "Guruh / profil soni")
+             + cardHtml("Jami qayta ishlangan", total, "ttn_filter_bot_v3.py")
+             + cardHtml("ERP muvaffaqiyat", erpRate + "%", `${erpOk} / ${total} buyurtma`)
+             + cardHtml("Rasm bilan yuklangan", withPhoto, "Storage: ttn-photos");
+      } else if (currentTab === "alerts") {
+        html = cardHtml("Jami xato/ogohlantirish", mismatch + notFound, "Tekshiruv talab qilinadi")
+             + cardHtml("MISMATCH", mismatch, "Mashina raqami mos emas")
+             + cardHtml("TOPILMADI", notFound, "Guruhda SAP topilmadi")
+             + cardHtml("Xato ulushi", (total ? Math.round(((mismatch + notFound) / total) * 100) : 0) + "%", "Umumiy oqimga nisbatan");
+      } else {
+        const bothPlates = allDocs.filter(d => d.img_plate && d.tg_plate && d.img_plate === d.tg_plate).length;
+        html = cardHtml("Gemini aniqlik", acc + "%", "MATCH / Jami nisbati")
+             + cardHtml("To‘liq mos raqamlar", bothPlates, "Rasm = Telegram raqami")
+             + cardHtml("Rasm yuklangan", withPhoto, "Tekshirishga tayyor")
+             + cardHtml("Tasdiqlangan SAP", match, "Xatosiz o‘tgan hujjatlar");
+      }
+      document.getElementById("kpiGrid").innerHTML = html;
+    }
+
+    function destroyCharts() {
+      if (leftChartObj) leftChartObj.destroy();
+      if (rightChartObj) rightChartObj.destroy();
     }
 
     function renderCharts() {
+      destroyCharts();
+      const leftTitle = document.getElementById("leftChartTitle");
+      const rightTitle = document.getElementById("rightChartTitle");
+      const leftCtx = document.getElementById("leftChart");
+      const rightCtx = document.getElementById("rightChart");
+
       const matchCount = allDocs.filter(d => (d.status || "").toUpperCase() === "MATCH").length;
       const mismatchCount = allDocs.filter(d => (d.status || "").toUpperCase() === "MISMATCH").length;
       const notFoundCount = allDocs.filter(d => !["MATCH","MISMATCH"].includes((d.status || "").toUpperCase())).length;
 
-      const byDay = {};
-      allDocs.forEach(d => {
-        const day = d.created_at ? new Date(d.created_at).toISOString().slice(5, 10) : "N/A";
-        byDay[day] = (byDay[day] || 0) + 1;
-      });
-      const dayLabels = Object.keys(byDay).sort();
-      const dayValues = dayLabels.map(k => byDay[k]);
-
-      if (dailyChartObj) dailyChartObj.destroy();
-      dailyChartObj = new Chart(document.getElementById("dailyChart"), {
-        type: "bar",
-        data: {
-          labels: dayLabels.length ? dayLabels : ["Ma'lumot yo'q"],
-          datasets: [{
-            label: "Dokumentlar",
-            data: dayValues.length ? dayValues : [0],
-            backgroundColor: "rgba(244, 244, 245, 0.78)",
-            borderRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: "#a1a1aa" }, grid: { display: false } },
-            y: { ticks: { color: "#a1a1aa", precision: 0 }, grid: { color: "rgba(255,255,255,0.06)" } }
-          }
-        }
-      });
-
-      if (statusChartObj) statusChartObj.destroy();
-      statusChartObj = new Chart(document.getElementById("statusChart"), {
-        type: "doughnut",
-        data: {
-          labels: ["MATCH", "MISMATCH", "TOPILMADI"],
-          datasets: [{
-            data: [matchCount, mismatchCount, notFoundCount],
-            backgroundColor: ["#22c55e", "#ef4444", "#f59e0b"],
-            borderWidth: 0
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: "68%",
-          plugins: {
-            legend: { position: "bottom", labels: { color: "#a1a1aa", boxWidth: 10 } }
-          }
-        }
-      });
+      if (currentTab === "sap") {
+        leftTitle.textContent = "SAP seriyalar bo‘yicha taqsimot";
+        rightTitle.textContent = "Top mashina raqamlari";
+        const sap515 = allDocs.filter(d => (d.sap_code || "").startsWith("515")).length;
+        const sap21 = allDocs.filter(d => (d.sap_code || "").startsWith("21")).length;
+        const other = allDocs.length - sap515 - sap21;
+        leftChartObj = new Chart(leftCtx, {
+          type: "bar",
+          data: { labels: ["SAP 515", "SAP 21", "Boshqa"], datasets: [{ data: [sap515, sap21, other], backgroundColor: ["#f4f4f5", "#a1a1aa", "#52525b"], borderRadius: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#a1a1aa" }, grid: { display: false } }, y: { ticks: { color: "#a1a1aa", precision: 0 }, grid: { color: "rgba(255,255,255,0.06)" } } } }
+        });
+        const plateMap = {};
+        allDocs.forEach(d => { const p = (d.img_plate || d.tg_plate || "N/A").trim(); plateMap[p] = (plateMap[p] || 0) + 1; });
+        const pLabels = Object.keys(plateMap).slice(0, 6);
+        rightChartObj = new Chart(rightCtx, {
+          type: "doughnut",
+          data: { labels: pLabels, datasets: [{ data: pLabels.map(k => plateMap[k]), backgroundColor: ["#f4f4f5","#d4d4d8","#a1a1aa","#71717a","#52525b","#3f3f46"], borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: "64%", plugins: { legend: { position: "bottom", labels: { color: "#a1a1aa", boxWidth: 10 } } } }
+        });
+      } else if (currentTab === "bots") {
+        leftTitle.textContent = "Manba guruhlar bo‘yicha yuklashlar";
+        rightTitle.textContent = "ERP status yangilanishi";
+        const srcMap = {};
+        allDocs.forEach(d => { const s = (d.source_chat || "Telegram").trim(); srcMap[s] = (srcMap[s] || 0) + 1; });
+        const sLabels = Object.keys(srcMap);
+        leftChartObj = new Chart(leftCtx, {
+          type: "bar",
+          data: { labels: sLabels.length ? sLabels : ["N/A"], datasets: [{ data: sLabels.length ? sLabels.map(k => srcMap[k]) : [0], backgroundColor: "#e4e4e7", borderRadius: 6 }] },
+          options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#a1a1aa", precision: 0 }, grid: { color: "rgba(255,255,255,0.06)" } }, y: { ticks: { color: "#a1a1aa" }, grid: { display: false } } } }
+        });
+        const erpOk = allDocs.filter(d => (d.erp_status || "").toLowerCase().includes("yuk tushirish")).length;
+        const erpSkip = allDocs.length - erpOk;
+        rightChartObj = new Chart(rightCtx, {
+          type: "doughnut",
+          data: { labels: ["Yangilangan", "Tegilmadi"], datasets: [{ data: [erpOk, erpSkip], backgroundColor: ["#22c55e", "#52525b"], borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: "68%", plugins: { legend: { position: "bottom", labels: { color: "#a1a1aa", boxWidth: 10 } } } }
+        });
+      } else if (currentTab === "alerts") {
+        leftTitle.textContent = "Xato turlari bo‘yicha soni";
+        rightTitle.textContent = "To‘g‘ri vs Xato nisbati";
+        leftChartObj = new Chart(leftCtx, {
+          type: "bar",
+          data: { labels: ["MISMATCH", "TOPILMADI"], datasets: [{ data: [mismatchCount, notFoundCount], backgroundColor: ["#ef4444", "#f59e0b"], borderRadius: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#a1a1aa" }, grid: { display: false } }, y: { ticks: { color: "#a1a1aa", precision: 0 }, grid: { color: "rgba(255,255,255,0.06)" } } } }
+        });
+        rightChartObj = new Chart(rightCtx, {
+          type: "doughnut",
+          data: { labels: ["To‘g‘ri (MATCH)", "Xato / Topilmadi"], datasets: [{ data: [matchCount, mismatchCount + notFoundCount], backgroundColor: ["#22c55e", "#ef4444"], borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: "68%", plugins: { legend: { position: "bottom", labels: { color: "#a1a1aa", boxWidth: 10 } } } }
+        });
+      } else {
+        leftTitle.textContent = currentTab === "quality" ? "Kunlik MATCH nakladnoylar" : "Kunlik nakladnoylar oqimi";
+        rightTitle.textContent = "Status taqsimoti";
+        const byDay = {};
+        allDocs.forEach(d => {
+          if (currentTab === "quality" && (d.status || "").toUpperCase() !== "MATCH") return;
+          const day = d.created_at ? new Date(d.created_at).toISOString().slice(5, 10) : "N/A";
+          byDay[day] = (byDay[day] || 0) + 1;
+        });
+        const dayLabels = Object.keys(byDay).sort();
+        leftChartObj = new Chart(leftCtx, {
+          type: "bar",
+          data: { labels: dayLabels.length ? dayLabels : ["Ma'lumot yo'q"], datasets: [{ data: dayLabels.length ? dayLabels.map(k => byDay[k]) : [0], backgroundColor: currentTab === "quality" ? "rgba(34,197,94,0.8)" : "rgba(244,244,245,0.78)", borderRadius: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#a1a1aa" }, grid: { display: false } }, y: { ticks: { color: "#a1a1aa", precision: 0 }, grid: { color: "rgba(255,255,255,0.06)" } } } }
+        });
+        rightChartObj = new Chart(rightCtx, {
+          type: "doughnut",
+          data: { labels: ["MATCH", "MISMATCH", "TOPILMADI"], datasets: [{ data: [matchCount, mismatchCount, notFoundCount], backgroundColor: ["#22c55e", "#ef4444", "#f59e0b"], borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: "68%", plugins: { legend: { position: "bottom", labels: { color: "#a1a1aa", boxWidth: 10 } } } }
+        });
+      }
     }
 
     function getFilteredDocs() {
@@ -386,13 +457,44 @@
     function renderTable() {
       const docs = getFilteredDocs();
       if (!docs.length) {
-        document.getElementById("tableContainer").innerHTML = `<div class="empty">Hozircha bu bo‘limda dokument yo‘q.</div>`;
+        const msg = currentTab === "alerts" ? "Hozircha xato yoki topilmagan dokument yo‘q ✅" : "Hozircha bu bo‘limda dokument yo‘q.";
+        document.getElementById("tableContainer").innerHTML = `<div class="empty">${msg}</div>`;
         return;
       }
+
+      let headers = `<th>SAP Kodi</th><th>Buyurtma ID</th><th>Raqam (Rasm / TG)</th><th>Status</th><th>ERP Holati</th><th>Vaqt</th><th></th>`;
+      if (currentTab === "bots") {
+        headers = `<th>Manba</th><th>SAP Kodi</th><th>Status</th><th>ERP Holati</th><th>Rasm</th><th>Vaqt</th><th></th>`;
+      } else if (currentTab === "quality") {
+        headers = `<th>SAP Kodi</th><th>Rasmdagi raqam</th><th>Telegram raqam</th><th>Moslik</th><th>Vaqt</th><th></th>`;
+      }
+
       const rows = docs.map(d => {
         const st = (d.status || "MATCH").toUpperCase();
         const cls = st === "MATCH" ? "match" : (st === "MISMATCH" ? "mismatch" : "warn");
         const dt = d.created_at ? new Date(d.created_at).toLocaleString("uz-UZ") : "-";
+        if (currentTab === "bots") {
+          return `<tr>
+            <td><strong>${d.source_chat || "Telegram"}</strong></td>
+            <td>${d.sap_code || "-"}</td>
+            <td><span class="badge ${cls}">${st}</span></td>
+            <td>${d.erp_status || "-"}</td>
+            <td>${d.photo_url ? "Bor" : "Yo‘q"}</td>
+            <td style="color:var(--muted);font-size:12px;">${dt}</td>
+            <td><button class="view-btn" onclick="openDoc('${d.id}')">Ko‘rish</button></td>
+          </tr>`;
+        }
+        if (currentTab === "quality") {
+          const same = d.img_plate && d.tg_plate && d.img_plate === d.tg_plate;
+          return `<tr>
+            <td><strong>${d.sap_code || "-"}</strong></td>
+            <td>${d.img_plate || "-"}</td>
+            <td>${d.tg_plate || "-"}</td>
+            <td><span class="badge ${same ? 'match' : 'warn'}">${same ? '100% MOS' : 'TEKSHIRING'}</span></td>
+            <td style="color:var(--muted);font-size:12px;">${dt}</td>
+            <td><button class="view-btn" onclick="openDoc('${d.id}')">Ko‘rish</button></td>
+          </tr>`;
+        }
         return `<tr>
           <td><strong>${d.sap_code || "-"}</strong></td>
           <td>${d.order_id || "-"}</td>
@@ -403,16 +505,8 @@
           <td><button class="view-btn" onclick="openDoc('${d.id}')">Ko‘rish</button></td>
         </tr>`;
       }).join("");
-      document.getElementById("tableContainer").innerHTML = `
-        <table>
-          <thead>
-            <tr>
-              <th>SAP Kodi</th><th>Buyurtma ID</th><th>Raqam (Rasm / TG)</th>
-              <th>Status</th><th>ERP Holati</th><th>Vaqt</th><th></th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>`;
+
+      document.getElementById("tableContainer").innerHTML = `<table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table>`;
     }
 
     function openDoc(id) {
@@ -453,11 +547,7 @@
         document.querySelectorAll("#nav button").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         currentTab = btn.dataset.tab;
-        const [t, s, tbl] = tabMeta[currentTab];
-        document.getElementById("pageTitle").textContent = t;
-        document.getElementById("pageSub").textContent = s;
-        document.getElementById("tableTitle").textContent = tbl;
-        renderTable();
+        renderAll();
       });
     });
 
