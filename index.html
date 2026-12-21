@@ -83,7 +83,7 @@
       </div>
 
       <div class="flex items-center gap-3 text-xs">
-        <span id="supaBadge" class="badge-green px-2.5 py-1 rounded-full font-medium">SUPABASE: CONNECTED</span>
+        <span id="supaBadge" class="badge-green px-2.5 py-1 rounded-full font-medium">SUPABASE: CONNECTING...</span>
         <span class="badge-green px-2.5 py-1 rounded-full font-medium hidden lg:inline-block">GEMINI VISION: ONLINE</span>
         <div class="text-right pl-2 border-l border-slate-800">
           <div class="text-slate-200 font-medium">Iqbol (Dispatcher)</div>
@@ -214,8 +214,8 @@
 
   <script>
     // ======= SUPABASE SOZLAMALARI =======
-    const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
-    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    const SUPABASE_URL = 'https://yyemsryuncqekvrpjwfn.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl5ZW1zcnl1bmNxZWt2cnBqd2ZuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3NzczOTEsImV4cCI6MjExMzM1MzM5MX0.7Y-d5aWCMYOvWwCHF8iGBb6TKe0GYH08OvuaQzcZ2es';
     // ====================================
 
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -268,6 +268,8 @@
       } catch (e) {
         badge.textContent = 'SUPABASE: ERROR';
         badge.className = 'badge-amber px-2.5 py-1 rounded-full font-medium';
+        document.getElementById('feedBody').innerHTML =
+          `<tr><td colspan="6" class="py-8 text-center text-amber-400">Xatolik: ${e.message || e}</td></tr>`;
         console.error(e);
       }
     }
@@ -416,4 +418,7 @@
 
     document.getElementById('searchInput').addEventListener('input', renderTable);
     loadData();
-    setInterval(
+    setInterval(loadData, 30000);
+  </script>
+</body>
+</html>
