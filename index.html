@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
   <style>
     :root {
       --bg: #0a0a0c;
@@ -79,15 +80,9 @@
       font-size: 12px; cursor: pointer;
       display: flex; align-items: center; justify-content: space-between;
     }
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 11px; color: var(--ok);
-    }
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ok); }
     main { margin-left: 260px; flex: 1; padding: 28px 32px; max-width: 1400px; }
-    header {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 24px;
-    }
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
     header h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
     header p { font-size: 13px; color: var(--muted); margin-top: 4px; }
     .refresh-btn {
@@ -96,19 +91,19 @@
       font-size: 12px; font-weight: 500; cursor: pointer;
     }
     .refresh-btn:hover { background: var(--surface-hover); }
-    .grid-4 {
-      display: grid; grid-template-columns: repeat(4, 1fr);
-      gap: 16px; margin-bottom: 24px;
-    }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-bottom: 20px; }
     .card {
       background: var(--surface);
       backdrop-filter: blur(16px);
       border: 1px solid var(--border);
       border-radius: 14px; padding: 18px 20px;
     }
+    .card h3 { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
     .card .label { font-size: 12px; color: var(--muted); }
     .card .value { font-size: 28px; font-weight: 700; margin-top: 8px; letter-spacing: -0.03em; }
     .card .sub { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .chart-box { position: relative; height: 220px; }
     .table-wrap {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -154,10 +149,7 @@
       padding: 22px; max-height: 90vh; overflow-y: auto;
     }
     .modal img { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 12px; }
-    .modal-close {
-      float: right; background: transparent; border: none;
-      color: var(--muted); font-size: 20px; cursor: pointer;
-    }
+    .modal-close { float: right; background: transparent; border: none; color: var(--muted); font-size: 20px; cursor: pointer; }
     .field { margin-top: 12px; }
     .field label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 5px; }
     .field input {
@@ -169,6 +161,7 @@
       aside { display: none; }
       main { margin-left: 0; padding: 18px; }
       .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -205,11 +198,22 @@
       <button class="refresh-btn" onclick="loadDocs()">↻ Yangilash</button>
     </header>
 
-    <section class="grid-4" id="kpiGrid">
-      <div class="card"><div class="label">Jami dokumentlar</div><div class="value" id="kpiTotal">0</div><div class="sub">Supabase bazasidan</div></div>
+    <section class="grid-4">
+      <div class="card"><div class="label">Jami dokumentlar</div><div class="value" id="kpiTotal">0</div><div class="sub">Takrorlarsiz (Unique SAP)</div></div>
       <div class="card"><div class="label">MATCH (Tasdiqlangan)</div><div class="value" id="kpiMatch">0</div><div class="sub">Raqam mos kelgan</div></div>
       <div class="card"><div class="label">Ogohlantirish / Xato</div><div class="value" id="kpiErr">0</div><div class="sub">MISMATCH / TOPILMADI</div></div>
       <div class="card"><div class="label">Aniqlik darajasi</div><div class="value" id="kpiAcc">0%</div><div class="sub">MATCH / Jami nisbati</div></div>
+    </section>
+
+    <section class="grid-2" id="chartsSection">
+      <div class="card">
+        <h3>Kunlik nakladnoylar oqimi</h3>
+        <div class="chart-box"><canvas id="dailyChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Status taqsimoti</h3>
+        <div class="chart-box"><canvas id="statusChart"></canvas></div>
+      </div>
     </section>
 
     <div class="table-wrap">
@@ -221,7 +225,6 @@
     </div>
   </main>
 
-  <!-- Dokument Modal -->
   <div class="modal-bg" id="docModal">
     <div class="modal">
       <button class="modal-close" onclick="closeModal('docModal')">&times;</button>
@@ -231,19 +234,12 @@
     </div>
   </div>
 
-  <!-- Supabase Settings Modal -->
   <div class="modal-bg" id="settingsModal">
     <div class="modal" style="max-width:480px;">
       <button class="modal-close" onclick="closeModal('settingsModal')">&times;</button>
       <h3 style="font-size:16px;">Supabase Ulanish</h3>
-      <div class="field">
-        <label>Project URL</label>
-        <input id="cfgUrl" />
-      </div>
-      <div class="field">
-        <label>Anon / Publishable Key</label>
-        <input id="cfgKey" />
-      </div>
+      <div class="field"><label>Project URL</label><input id="cfgUrl" /></div>
+      <div class="field"><label>Anon / Publishable Key</label><input id="cfgKey" /></div>
       <button class="refresh-btn" style="margin-top:16px;width:100%;" onclick="saveSettings()">Saqlash va ulash</button>
     </div>
   </div>
@@ -257,6 +253,8 @@
     let sb = null;
     let allDocs = [];
     let currentTab = "overview";
+    let dailyChartObj = null;
+    let statusChartObj = null;
 
     const tabMeta = {
       overview: ["Asosiy Boshqaruv", "Real vaqtda kelayotgan nakladnoy va ERP holatlari", "So‘nggi kelgan dokumentlar"],
@@ -267,11 +265,8 @@
     };
 
     function initClient() {
-      try {
-        sb = window.supabase.createClient(supaUrl, supaKey);
-      } catch (e) {
-        document.getElementById("connStatus").textContent = "● Xato";
-      }
+      try { sb = window.supabase.createClient(supaUrl, supaKey); }
+      catch (e) { document.getElementById("connStatus").textContent = "● Xato"; }
     }
 
     async function loadDocs() {
@@ -282,12 +277,23 @@
           .from("documents")
           .select("*")
           .order("created_at", { ascending: false })
-          .limit(200);
+          .limit(300);
         if (error) throw error;
-        allDocs = data || [];
+
+        // Dublikat SAP kodlarini saytda bitta qilib ko'rsatish
+        const seen = new Set();
+        allDocs = (data || []).filter(d => {
+          const key = (d.sap_code || d.id || "").trim();
+          if (!key) return true;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+
         statusEl.textContent = "● Live";
         statusEl.style.color = "#22c55e";
         updateKPIs();
+        renderCharts();
         renderTable();
       } catch (e) {
         statusEl.textContent = "● Xato";
@@ -305,6 +311,64 @@
       document.getElementById("kpiMatch").textContent = match;
       document.getElementById("kpiErr").textContent = err;
       document.getElementById("kpiAcc").textContent = acc + "%";
+    }
+
+    function renderCharts() {
+      const matchCount = allDocs.filter(d => (d.status || "").toUpperCase() === "MATCH").length;
+      const mismatchCount = allDocs.filter(d => (d.status || "").toUpperCase() === "MISMATCH").length;
+      const notFoundCount = allDocs.filter(d => !["MATCH","MISMATCH"].includes((d.status || "").toUpperCase())).length;
+
+      const byDay = {};
+      allDocs.forEach(d => {
+        const day = d.created_at ? new Date(d.created_at).toISOString().slice(5, 10) : "N/A";
+        byDay[day] = (byDay[day] || 0) + 1;
+      });
+      const dayLabels = Object.keys(byDay).sort();
+      const dayValues = dayLabels.map(k => byDay[k]);
+
+      if (dailyChartObj) dailyChartObj.destroy();
+      dailyChartObj = new Chart(document.getElementById("dailyChart"), {
+        type: "bar",
+        data: {
+          labels: dayLabels.length ? dayLabels : ["Ma'lumot yo'q"],
+          datasets: [{
+            label: "Dokumentlar",
+            data: dayValues.length ? dayValues : [0],
+            backgroundColor: "rgba(244, 244, 245, 0.78)",
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#a1a1aa" }, grid: { display: false } },
+            y: { ticks: { color: "#a1a1aa", precision: 0 }, grid: { color: "rgba(255,255,255,0.06)" } }
+          }
+        }
+      });
+
+      if (statusChartObj) statusChartObj.destroy();
+      statusChartObj = new Chart(document.getElementById("statusChart"), {
+        type: "doughnut",
+        data: {
+          labels: ["MATCH", "MISMATCH", "TOPILMADI"],
+          datasets: [{
+            data: [matchCount, mismatchCount, notFoundCount],
+            backgroundColor: ["#22c55e", "#ef4444", "#f59e0b"],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "68%",
+          plugins: {
+            legend: { position: "bottom", labels: { color: "#a1a1aa", boxWidth: 10 } }
+          }
+        }
+      });
     }
 
     function getFilteredDocs() {
@@ -325,7 +389,7 @@
         document.getElementById("tableContainer").innerHTML = `<div class="empty">Hozircha bu bo‘limda dokument yo‘q.</div>`;
         return;
       }
-      const rows = docs.map((d, i) => {
+      const rows = docs.map(d => {
         const st = (d.status || "MATCH").toUpperCase();
         const cls = st === "MATCH" ? "match" : (st === "MISMATCH" ? "mismatch" : "warn");
         const dt = d.created_at ? new Date(d.created_at).toLocaleString("uz-UZ") : "-";
@@ -382,9 +446,7 @@
       loadDocs();
     }
 
-    function closeModal(id) {
-      document.getElementById(id).classList.remove("open");
-    }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
     document.querySelectorAll("#nav button").forEach(btn => {
       btn.addEventListener("click", () => {
