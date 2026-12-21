@@ -1,171 +1,100 @@
-/* =========================================================
-   VODIY STAR TRANS / SARA LOGISTIC — 5D UI & WEATHER CSS
-   ========================================================= */
+(async function initGlobalWeather() {
+  if (document.getElementById("weatherCanvas")) return;
 
-:root {
-  --bg-deep: #060a0f;
-  --card-bg: rgba(15, 23, 32, 0.62);
-  --card-border: rgba(255, 255, 255, 0.08);
-  --accent-emerald: #10b981;
-  --accent-cyan: #06b6d4;
-  --accent-blue: #3b82f6;
-  --weather-glow: rgba(16, 185, 129, 0.16);
-}
+  // Orqa fon qatlamlari (butun sayt orqasida)
+  const bgLayer = document.createElement("div");
+  bgLayer.id = "weatherBgLayer";
+  document.body.prepend(bgLayer);
 
-/* 1. 5D Dinamik orqa fon va atmosfera */
-body {
-  background-color: var(--bg-deep);
-  background-image:
-    radial-gradient(circle at 15% 10%, var(--weather-glow), transparent 42%),
-    radial-gradient(circle at 85% 20%, rgba(59, 130, 246, 0.12), transparent 40%),
-    radial-gradient(circle at 50% 90%, rgba(6, 182, 212, 0.10), transparent 45%);
-  background-attachment: fixed;
-  color: #e2e8f0;
-  perspective: 1400px;
-  overflow-x: hidden;
-  transition: background-image 1.2s ease;
-}
+  const canvas = document.createElement("canvas");
+  canvas.id = "weatherCanvas";
+  document.body.prepend(canvas);
 
-/* Ob-havo rejimlari (weather.js avtomatik qo'shadi) */
-body.weather-rain {
-  --weather-glow: rgba(56, 189, 248, 0.20);
-}
-body.weather-snow {
-  --weather-glow: rgba(226, 232, 240, 0.18);
-}
-body.weather-clouds {
-  --weather-glow: rgba(148, 163, 184, 0.16);
-}
-body.weather-clear {
-  --weather-glow: rgba(16, 185, 129, 0.18);
-}
+  const badge = document.createElement("div");
+  badge.id = "weatherBadge";
+  badge.textContent = "Ob-havo yuklanmoqda...";
+  document.body.appendChild(badge);
 
-/* 2. Harakatlanuvchi 5D Aurora qatlami (fonga chuqurlik beradi) */
-body::before {
-  content: "";
-  position: fixed;
-  inset: -40%;
-  background: conic-gradient(
-    from 120deg at 50% 50%,
-    rgba(16, 185, 129, 0.06),
-    rgba(59, 130, 246, 0.05),
-    rgba(6, 182, 212, 0.06),
-    transparent 65%
-  );
-  filter: blur(70px);
-  animation: aurora5D 22s linear infinite;
-  pointer-events: none;
-  z-index: -2;
-}
+  const ctx = canvas.getContext("2d");
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
 
-@keyframes aurora5D {
-  0%   { transform: rotate(0deg) scale(1); }
-  50%  { transform: rotate(180deg) scale(1.08); }
-  100% { transform: rotate(360deg) scale(1); }
-}
+  let mode = "clear";
+  try {
+    const res = await fetch(
+      "https://api.open-meteo.com/v1/forecast?latitude=41.2995&longitude=69.2401&current_weather=true"
+    );
+    const data = await res.json();
+    const cw = data.current_weather;
+    const temp = `${Math.round(cw.temperature)}°C`;
+    const code = cw.weathercode;
 
-/* 3. 5D Glassmorphism & 3D Depth kartochkalar */
-.card, .card-5d {
-  background: var(--card-bg);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid var(--card-border);
-  border-radius: 16px;
-  box-shadow:
-    0 18px 40px -16px rgba(0, 0, 0, 0.75),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  transform-style: preserve-3d;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 0.35s ease,
-              border-color 0.35s ease;
-  position: relative;
-  overflow: hidden;
-}
+    if ([51,53,55,61,63,65,80,81,82,95,96,99].includes(code)) {
+      mode = "rain";
+      badge.textContent = `🌧 Toshkent: ${temp} (Yomg'ir)`;
+    } else if ([71,73,75,77,85,86].includes(code)) {
+      mode = "snow";
+      badge.textContent = `❄️ Toshkent: ${temp} (Qor)`;
+    } else if ([1,2,3,45,48].includes(code)) {
+      mode = "clouds";
+      badge.textContent = `☁️ Toshkent: ${temp} (Bulutli)`;
+    } else {
+      mode = "clear";
+      badge.textContent = `✨ Toshkent: ${temp} (Ochiq)`;
+    }
+  } catch (e) {
+    badge.textContent = "Toshkent";
+  }
 
-/* Kartochka ustida suzuvchi yorug'lik nuri */
-.card::after, .card-5d::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    115deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.06) 45%,
-    transparent 70%
-  );
-  transform: translateX(-100%);
-  transition: transform 0.8s ease;
-  pointer-events: none;
-}
+  document.body.classList.remove("weather-rain", "weather-snow", "weather-clouds", "weather-clear");
+  document.body.classList.add(`weather-${mode}`);
 
-.card:hover, .card-5d:hover {
-  transform: translateY(-4px) rotateX(1.2deg) rotateY(-1deg);
-  border-color: rgba(16, 185, 129, 0.35);
-  box-shadow:
-    0 24px 50px -14px rgba(0, 0, 0, 0.85),
-    0 0 28px -8px rgba(16, 185, 129, 0.30),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
+  const count = mode === "rain" ? 75 : mode === "snow" ? 50 : 20;
+  const particles = Array.from({ length: count }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: mode === "snow" ? Math.random() * 2.5 + 1 : Math.random() * 1.5 + 0.6,
+    s: mode === "rain" ? Math.random() * 6 + 6 : mode === "snow" ? Math.random() * 1.2 + 0.4 : Math.random() * 0.25 + 0.1
+  }));
 
-.card:hover::after, .card-5d:hover::after {
-  transform: translateX(100%);
-}
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-/* 4. Zamonaviy Tab va tugmalar (3D bosilish effekti) */
-.tab-btn {
-  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-  backdrop-filter: blur(10px);
-}
-.tab-btn:hover {
-  transform: translateY(-2px);
-  border-color: rgba(16, 185, 129, 0.5);
-}
-.tab-active {
-  background: linear-gradient(135deg, #10b981, #06b6d4) !important;
-  color: #032018 !important;
-  font-weight: 700;
-  box-shadow: 0 0 22px -4px rgba(16, 185, 129, 0.65);
-  border-color: transparent !important;
-}
+    particles.forEach(p => {
+      if (mode === "rain") {
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.30)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - 1.5, p.y + 13);
+        ctx.stroke();
+        p.y += p.s;
+        p.x -= 0.7;
+      } else if (mode === "snow") {
+        ctx.fillStyle = "rgba(241, 245, 249, 0.48)";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        p.y += p.s;
+        p.x += Math.sin(p.y * 0.01) * 0.4;
+      } else {
+        ctx.fillStyle = "rgba(16, 185, 129, 0.14)";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 2, 0, Math.PI * 2);
+        ctx.fill();
+        p.y -= p.s;
+      }
 
-/* 5. Jadval satrlariga mayin hover effekti */
-tbody tr {
-  transition: background-color 0.2s ease, transform 0.2s ease;
-}
-tbody tr:hover {
-  background-color: rgba(16, 185, 129, 0.08) !important;
-}
+      if (p.y > canvas.height) { p.y = -10; p.x = Math.random() * canvas.width; }
+      if (p.y < -10) { p.y = canvas.height + 10; p.x = Math.random() * canvas.width; }
+      if (p.x < 0) { p.x = canvas.width; }
+    });
 
-/* 6. Ob-havo Canvas va Badge */
-#weatherCanvas {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  z-index: -1;
-}
-
-#weatherBadge {
-  position: fixed;
-  bottom: 14px;
-  right: 16px;
-  z-index: 50;
-  background: rgba(10, 15, 22, 0.72);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 12px;
-  color: #e2e8f0;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-  letter-spacing: 0.2px;
-}
-
-/* 7. Chiroyli Scrollbar */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #060a0f; }
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #10b981, #06b6d4);
-  border-radius: 6px;
-}
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
