@@ -1,1119 +1,419 @@
 <!DOCTYPE html>
-<html lang="uz" class="dark">
+<html lang="uz">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VODIY STAR TRANS — Dispatch Command Center</title>
-
-  <!-- Tailwind CSS -->
+  <title>VODIY STAR TRANS — Dispatch Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            obsidian: '#070b12',
-            surface: '#0d1320',
-            cyanGlow: '#22d3ee',
-            emeraldGlow: '#10b981',
-            amberGlow: '#f59e0b',
-          },
-        },
-      },
-    };
-  </script>
-
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --bg-obsidian: #070b12;
-      --glass-bg: rgba(13, 19, 32, 0.62);
-      --glass-border: rgba(255, 255, 255, 0.08);
-      --cyan: #22d3ee;
-      --emerald: #10b981;
-      --amber: #f59e0b;
-    }
-
-    * { box-sizing: border-box; }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      background-color: var(--bg-obsidian);
-      color: #e2e8f0;
-      font-family: 'Inter', sans-serif;
-      overflow-x: hidden;
-      min-height: 100vh;
-    }
-
-    /* Matte Deep Obsidian Ambient Glow (Minimalist Negative Space) */
-    .ambient-bg {
-      position: fixed;
-      inset: 0;
-      z-index: -2;
-      background:
-        radial-gradient(circle at 22% 18%, rgba(34, 211, 238, 0.07) 0%, transparent 42%),
-        radial-gradient(circle at 82% 28%, rgba(16, 185, 129, 0.06) 0%, transparent 40%),
-        radial-gradient(circle at 52% 85%, rgba(56, 189, 248, 0.05) 0%, transparent 45%),
-        linear-gradient(180deg, #06090f 0%, #070b12 60%, #05080d 100%);
-      pointer-events: none;
-    }
-
-    .subtle-grid {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.018) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
-      background-size: 64px 64px;
-      mask-image: radial-gradient(circle at 50% 40%, black 20%, transparent 85%);
-      pointer-events: none;
-    }
-
-    /* Frosted Obsidian Glassmorphism Panels */
-    .glass-panel {
-      background: var(--glass-bg);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--glass-border);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.07),
-        0 20px 45px -22px rgba(0, 0, 0, 0.9);
-      transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
-    }
-
-    .kpi-card {
-      background: linear-gradient(160deg, rgba(16, 24, 40, 0.72) 0%, rgba(9, 14, 24, 0.78) 100%);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        0 18px 36px -20px rgba(0, 0, 0, 0.95);
-      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-    }
-    .kpi-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(34, 211, 238, 0.34);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.12),
-        0 0 28px -10px rgba(34, 211, 238, 0.28),
-        0 22px 42px -20px rgba(0, 0, 0, 0.95);
-    }
-    .kpi-card.amber-card:hover {
-      border-color: rgba(245, 158, 11, 0.38);
-      box-shadow: 0 0 28px -10px rgba(245, 158, 11, 0.25), 0 22px 42px -20px rgba(0, 0, 0, 0.95);
-    }
-    .kpi-card.emerald-card:hover {
-      border-color: rgba(16, 185, 129, 0.42);
-      box-shadow: 0 0 30px -10px rgba(16, 185, 129, 0.3), 0 22px 42px -20px rgba(0, 0, 0, 0.95);
-    }
-
-    /* Sidebar Navigation */
-    .nav-btn {
-      transition: all 0.2s ease;
-      border: 1px solid transparent;
-    }
-    .nav-btn:hover {
-      background: rgba(255, 255, 255, 0.04);
-      color: #f8fafc;
-    }
-    .nav-btn.active {
-      background: linear-gradient(90deg, rgba(34, 211, 238, 0.14) 0%, rgba(16, 185, 129, 0.04) 100%);
-      border-color: rgba(34, 211, 238, 0.32);
-      color: #ffffff;
-      box-shadow: 0 0 20px -8px rgba(34, 211, 238, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-
-    /* Pulsing LIVE indicator */
-    @keyframes emeraldPulse {
-      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.72); }
-      70% { transform: scale(1); box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
-      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-    }
-    .pulse-dot {
-      animation: emeraldPulse 2s infinite;
-    }
-
-    /* Floating Command Bar */
-    .command-bar {
-      background: rgba(11, 16, 28, 0.88);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow:
-        0 18px 48px rgba(0, 0, 0, 0.9),
-        0 0 24px -8px rgba(34, 211, 238, 0.25),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      transition: all 0.2s ease;
-    }
-    .command-bar:hover {
-      border-color: rgba(34, 211, 238, 0.42);
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.95), 0 0 32px -6px rgba(34, 211, 238, 0.35);
-    }
-
-    /* Slide-over detail drawer */
-    #detailDrawer {
-      transform: translateX(100%);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    #detailDrawer.open {
-      transform: translateX(0);
-    }
-
-    /* Wave Chart Container */
-    .wave-container {
-      position: relative;
-      width: 100%;
-      height: 270px;
-    }
-    @media (min-width: 1280px) {
-      .wave-container {
-        height: 295px;
-      }
-    }
-
-    /* Custom Scrollbar */
+    body { font-family: 'Inter', sans-serif; background-color: #0b1116; color: #e2e8f0; }
+    .card { background-color: #11181f; border: 1px solid #1e2933; border-radius: 12px; }
+    .sidebar { background-color: #0d141a; border-right: 1px solid #1a242d; }
+    .nav-active { background: linear-gradient(90deg, rgba(16,185,129,0.18) 0%, rgba(16,185,129,0.03) 100%); border-left: 3px solid #10b981; color: #34d399; }
+    .badge-green { background-color: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+    .badge-blue { background-color: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); }
+    .badge-amber { background-color: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+    .badge-gray { background-color: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.25); }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.2); border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(34, 211, 238, 0.4); }
+    ::-webkit-scrollbar-track { background: #0b1116; }
+    ::-webkit-scrollbar-thumb { background: #1e2933; border-radius: 4px; }
   </style>
 </head>
-<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+<body class="flex min-h-screen overflow-x-hidden">
 
-  <!-- Ambient Matte Obsidian Background -->
-  <div class="ambient-bg"></div>
-  <div class="subtle-grid"></div>
-
-  <!-- MAIN APP SHELL -->
-  <div class="min-h-screen max-w-[1660px] mx-auto p-3 sm:p-4 lg:p-5 flex flex-col gap-4 pb-24">
-
-    <!-- ================================================================ -->
-    <!-- TOP HEADER BAR                                                    -->
-    <!-- ================================================================ -->
-    <header class="glass-panel rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <!-- Brand Logo + Title -->
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400/20 to-emerald-400/15 border border-cyan-400/30 flex items-center justify-center shadow-[0_0_20px_rgba(34,211,238,0.2)]">
-          <!-- Custom Geometric Star SVG Logo -->
-          <svg class="w-5 h-5 text-cyan-300" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="url(#starGrad)" stroke="#67e8f9" stroke-width="1.2" stroke-linejoin="round" />
-            <circle cx="12" cy="12" r="2" fill="#ffffff" />
-            <defs>
-              <linearGradient id="starGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#22d3ee" />
-                <stop offset="1" stop-color="#10b981" />
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
-        <div class="leading-tight">
-          <div class="text-sm font-bold tracking-wide text-white">VODIY STAR TRANS</div>
-          <div class="text-[10px] font-mono uppercase tracking-[0.14em] text-slate-400">DISPATCH COMMAND • LIVE</div>
+  <!-- Sidebar -->
+  <aside class="sidebar w-60 flex-shrink-0 flex flex-col justify-between p-4 hidden md:flex">
+    <div>
+      <div class="flex items-center gap-3 px-2 mb-8">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-lg">▲</div>
+        <div>
+          <div class="font-bold text-sm tracking-wide text-white">VODIY STAR TRANS</div>
+          <div class="text-[10px] text-slate-400 tracking-wider">DISPATCH & FLEET MONITORING</div>
         </div>
       </div>
 
-      <!-- Center Pulsing Badge -->
-      <div class="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
-        <span class="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-emerald-300">LIVE DISPATCH FEED</span>
+      <nav class="space-y-1 text-sm">
+        <a href="#" class="nav-active flex items-center gap-3 px-3 py-2.5 rounded-r-lg font-medium">
+          <span>⊞</span> Dashboard
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition">
+          <span>▤</span> Orders & TTN
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition">
+          <span>⛟</span> Fleet Monitoring
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition">
+          <span>⇄</span> ERP Sync
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition">
+          <span>♙</span> Driver Hub
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition">
+          <span>ılı</span> Analytics
+        </a>
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition">
+          <span>⚙</span> Settings
+        </a>
+      </nav>
+    </div>
+
+    <div class="text-[11px] text-slate-500 border-t border-slate-800/80 pt-3 px-2 flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span>Operator: Iqbol | System: V3.2</span>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 flex flex-col min-w-0">
+    <!-- Top Header -->
+    <header class="h-16 border-b border-[#1a242d] bg-[#0d141a]/90 px-6 flex items-center justify-between gap-4 sticky top-0 z-20 backdrop-blur">
+      <div>
+        <h1 class="text-base font-semibold text-white">Live Monitoring <span class="text-slate-500 font-normal">/ Dispatch Dashboard</span></h1>
+        <div class="text-[10px] text-emerald-400 flex items-center gap-1.5 font-medium tracking-wider">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> LIVE SYSTEM ACTIVE
+        </div>
       </div>
 
-      <!-- Right Telemetry Controls -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="supabasePillBtn"
-          class="px-2.5 py-1 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/30 text-[10px] font-mono font-semibold text-emerald-300 flex items-center gap-1.5 transition">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span id="supabasePillText">SUPABASE: DEMO</span>
-        </button>
+      <div class="flex-1 max-w-md hidden sm:block">
+        <input id="searchInput" type="text" placeholder="Q Search SAP, order, plate..."
+          class="w-full bg-[#11181f] border border-[#1e2933] rounded-lg px-4 py-1.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500/60" />
+      </div>
 
-        <span class="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/25 text-[10px] font-mono text-cyan-300">
-          API: ONLINE
-        </span>
-
-        <span id="liveClock" class="text-[11px] font-mono text-slate-300 px-2 border-l border-white/10">
-          Mon, 21 Dec 2026 | 11:45 AM
-        </span>
-
-        <button id="bellBtn" title="Bildirishnomalar"
-          class="relative p-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          <span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-        </button>
-
-        <div class="flex items-center gap-2 pl-2 border-l border-white/10">
-          <div class="w-7 h-7 rounded-full bg-gradient-to-br from-cyan-500/30 to-emerald-500/30 border border-white/20 flex items-center justify-center text-[10px] font-mono font-bold text-white">
-            IQ
-          </div>
-          <span class="hidden sm:inline text-xs font-medium text-slate-200">Iqbol</span>
+      <div class="flex items-center gap-3 text-xs">
+        <span id="supaBadge" class="badge-green px-2.5 py-1 rounded-full font-medium">SUPABASE: CONNECTED</span>
+        <span class="badge-green px-2.5 py-1 rounded-full font-medium hidden lg:inline-block">GEMINI VISION: ONLINE</span>
+        <div class="text-right pl-2 border-l border-slate-800">
+          <div class="text-slate-200 font-medium">Iqbol (Dispatcher)</div>
+          <div id="clockDisplay" class="text-[10px] text-slate-400"></div>
         </div>
       </div>
     </header>
 
-    <!-- ================================================================ -->
-    <!-- MAIN BODY: SLIM LEFT DOCK + CONTENT WORKSPACE                     -->
-    <!-- ================================================================ -->
-    <div class="flex flex-col lg:flex-row gap-4 flex-1 min-w-0">
-
-      <!-- SLIM LEFT DOCK SIDEBAR -->
-      <aside class="glass-panel rounded-2xl lg:w-52 shrink-0 p-3 flex flex-col justify-between lg:h-[calc(100vh-8.5rem)] lg:sticky lg:top-4">
-        <nav class="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
-          <button data-nav="dashboard" class="nav-btn active flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 whitespace-nowrap">
-            <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
-            Dashboard
-          </button>
-          <button data-nav="fleet" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 whitespace-nowrap">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="6" width="14" height="10" rx="1.5"/><path d="M15 9h4l3 3v4h-7V9z"/><circle cx="5.5" cy="17.5" r="2"/><circle cx="18.5" cy="17.5" r="2"/></svg>
-            Fleet
-          </button>
-          <button data-nav="orders" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 whitespace-nowrap">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
-            Orders
-          </button>
-          <button data-nav="ttn" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 whitespace-nowrap">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
-            TTN Vision
-          </button>
-          <button data-nav="erp" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 whitespace-nowrap">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-            ERP Sync
-          </button>
-          <button data-nav="analytics" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 whitespace-nowrap">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-            Analytics
-          </button>
-          <button id="sidebarSettingsBtn" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 whitespace-nowrap">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            Settings
-          </button>
-        </nav>
-
-        <!-- Bottom Dispatcher Status Card -->
-        <div class="hidden lg:flex items-center gap-2.5 pt-3 mt-4 border-t border-white/10">
-          <div class="relative shrink-0">
-            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500/25 to-cyan-500/25 border border-emerald-400/35 flex items-center justify-center text-[10px] font-mono font-bold text-emerald-200">
-              IQ
-            </div>
-            <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#070b12]"></span>
-          </div>
-          <div class="min-w-0">
-            <div class="text-xs font-semibold text-white truncate">Iqbol</div>
-            <div class="text-[10px] font-mono text-emerald-400">ONLINE • UTC+5</div>
-          </div>
-        </div>
-      </aside>
-
-      <!-- MAIN CONTENT COLUMN -->
-      <main class="flex-1 flex flex-col gap-4 min-w-0">
-
-        <!-- TOP KPI ROW (4 Minimal Frosted Glass Cards) -->
-        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-          <!-- KPI 1: Jami buyurtmalar -->
-          <div class="kpi-card rounded-2xl p-4 flex items-center justify-between gap-3">
+    <div class="p-5 space-y-5 flex-1">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card p-4 flex flex-col justify-between">
+          <div class="flex items-start justify-between">
             <div>
-              <div class="text-[11px] font-medium text-slate-400">Jami buyurtmalar</div>
-              <div class="text-2xl sm:text-3xl font-bold text-white font-mono mt-1" id="kpiTotal">1,482</div>
-              <div class="text-[11px] font-mono text-emerald-400 mt-1">+14.2% bugun</div>
+              <div class="text-sm font-medium text-slate-200">Jami Buyurtmalar</div>
+              <div class="text-xs text-slate-500">Total Orders</div>
             </div>
-            <svg class="w-20 h-11 shrink-0" viewBox="0 0 80 44" fill="none">
-              <path d="M2 34 C14 32, 18 18, 28 22 C38 26, 44 10, 54 15 C64 20, 70 8, 78 6" stroke="url(#kpi1Line)" stroke-width="2.5" stroke-linecap="round" />
-              <path d="M2 34 C14 32, 18 18, 28 22 C38 26, 44 10, 54 15 C64 20, 70 8, 78 6 L78 44 L2 44 Z" fill="url(#kpi1Fill)" opacity="0.24" />
-              <defs>
-                <linearGradient id="kpi1Line" x1="0" y1="0" x2="80" y2="0" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#22d3ee" />
-                  <stop offset="1" stop-color="#10b981" />
-                </linearGradient>
-                <linearGradient id="kpi1Fill" x1="0" y1="0" x2="0" y2="44" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#10b981" />
-                  <stop offset="1" stop-color="#10b981" stop-opacity="0" />
-                </linearGradient>
-              </defs>
-            </svg>
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-sm">📄</div>
           </div>
-
-          <!-- KPI 2: Yuklanmoqda -->
-          <div class="kpi-card amber-card rounded-2xl p-4 flex flex-col justify-between gap-2.5">
-            <div class="flex items-start justify-between">
-              <div>
-                <div class="text-[11px] font-medium text-slate-400">Yuklanmoqda</div>
-                <div class="text-2xl sm:text-3xl font-bold text-white font-mono mt-1" id="kpiLoading">14</div>
-              </div>
-              <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-400/25 flex items-center justify-center text-amber-400">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="1" y="6" width="14" height="10" rx="1.5"/><path d="M15 9h4l3 3v4h-7V9z"/><circle cx="5.5" cy="17.5" r="2"/><circle cx="18.5" cy="17.5" r="2"/></svg>
-              </div>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-              <div id="kpiLoadingBar" class="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300 shadow-[0_0_10px_#f59e0b]" style="width: 62%;"></div>
-            </div>
+          <div class="mt-4 flex items-baseline gap-2">
+            <span id="kpiTotal" class="text-3xl font-bold text-white">0</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">Live</span>
           </div>
+        </div>
 
-          <!-- KPI 3: Yuklab chiqdi -->
-          <div class="kpi-card rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div class="card p-4 flex flex-col justify-between">
+          <div class="flex items-start justify-between">
             <div>
-              <div class="text-[11px] font-medium text-slate-400">Yuklab chiqdi</div>
-              <div class="text-2xl sm:text-3xl font-bold text-white font-mono mt-1" id="kpiTransit">68</div>
-              <div class="text-[11px] font-mono text-cyan-400 mt-1">Yo'lda / En Route</div>
+              <div class="text-sm font-medium text-slate-200">Yuklanmoqda...</div>
+              <div class="text-xs text-slate-500">Loading</div>
             </div>
-            <svg class="w-20 h-11 shrink-0" viewBox="0 0 80 44" fill="none">
-              <path d="M6 36 Q 42 34, 72 10" stroke="#22d3ee" stroke-width="2.6" stroke-linecap="round" />
-              <circle cx="72" cy="10" r="3.5" fill="#67e8f9" />
-            </svg>
+            <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center text-sm">🚚</div>
           </div>
+          <div class="mt-4 flex items-baseline gap-2">
+            <span id="kpiLoading" class="text-3xl font-bold text-white">0</span>
+          </div>
+        </div>
 
-          <!-- KPI 4: Yuk tushirish joyida -->
-          <div class="kpi-card emerald-card rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div class="card p-4 flex flex-col justify-between">
+          <div class="flex items-start justify-between">
             <div>
-              <div class="text-[11px] font-medium text-slate-400">Yuk tushirish joyida</div>
-              <div class="text-2xl sm:text-3xl font-bold text-white font-mono mt-1" id="kpiDelivered">1,255</div>
-              <div class="text-[11px] font-mono text-slate-400 mt-1">Tasdiqlangan TTN</div>
+              <div class="text-sm font-medium text-slate-200">Yuklab chiqdi</div>
+              <div class="text-xs text-slate-500">Dispatched / En Route</div>
             </div>
-            <span id="kpiMatchPill" class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-mono font-semibold text-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.28)]">
-              94.8% Match
-            </span>
+            <div class="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center text-sm">↗</div>
           </div>
-        </section>
-
-        <!-- CENTER ANALYTICS ROW (NO MAP — 62% WAVE CHART + 38% 3D DONUT GAUGE) -->
-        <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
-
-          <!-- Left Panel (~62% / 7 cols): TTN & ORDER FLOW ANALYTICS -->
-          <div class="xl:col-span-8 glass-panel rounded-2xl p-4 sm:p-5 flex flex-col">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div>
-                <h2 class="text-xs font-mono font-semibold uppercase tracking-[0.12em] text-white">
-                  TTN & ORDER FLOW ANALYTICS
-                </h2>
-                <p class="text-[11px] text-slate-400 mt-0.5">Kunlik TTN oqimi va buyurtmalar dinamikasi (real-time)</p>
-              </div>
-              <div class="flex items-center gap-3 text-[11px] font-mono">
-                <span class="flex items-center gap-1.5 text-cyan-300"><span class="w-2 h-2 rounded-full bg-cyan-400"></span>TTN oqimi</span>
-                <span class="flex items-center gap-1.5 text-emerald-300"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Tasdiqlangan</span>
-                <span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-white">Peak: <strong class="text-cyan-300">384 TTN</strong></span>
-              </div>
-            </div>
-
-            <div class="wave-container flex-1">
-              <canvas id="waveChartCanvas" class="w-full h-full block"></canvas>
-              <div id="waveTooltip" class="pointer-events-none opacity-0 transition-opacity duration-150 absolute z-10 glass-panel rounded-xl px-3 py-2 border-cyan-400/35 text-[11px] font-mono min-w-[140px]">
-                <div id="wtTime" class="text-slate-400 text-[10px]">14:00</div>
-                <div class="flex justify-between gap-3 mt-0.5"><span class="text-cyan-300">TTN:</span><strong id="wtTtn" class="text-white">384</strong></div>
-                <div class="flex justify-between gap-3"><span class="text-emerald-300">Match:</span><strong id="wtMatch" class="text-white">312</strong></div>
-              </div>
-            </div>
+          <div class="mt-4 flex items-baseline gap-2">
+            <span id="kpiDispatched" class="text-3xl font-bold text-white">0</span>
           </div>
-
-          <!-- Right Panel (~38% / 5 cols): DISPATCH MATCH & VERIFICATION -->
-          <div class="xl:col-span-4 glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
-            <div class="flex items-center justify-between">
-              <h2 class="text-xs font-mono font-semibold uppercase tracking-[0.12em] text-white">
-                DISPATCH MATCH & VERIFICATION
-              </h2>
-              <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
-            </div>
-
-            <!-- 3D Translucent Glass Radial Progress Ring -->
-            <div class="relative flex items-center justify-center my-1">
-              <svg class="w-44 h-44 sm:w-48 sm:h-48 drop-shadow-[0_0_24px_rgba(16,185,129,0.28)]" viewBox="0 0 180 180">
-                <defs>
-                  <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#22d3ee" />
-                    <stop offset="100%" stop-color="#10b981" />
-                  </linearGradient>
-                  <filter id="glowFilter" x="-20%" y="-20%" width="140%" height="140%">
-                    <feGaussianBlur stdDeviation="3.5" result="blur" />
-                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                  </filter>
-                </defs>
-                <!-- Outer soft track -->
-                <circle cx="90" cy="90" r="70" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="14" />
-                <!-- Inner frosted ring bevel -->
-                <circle cx="90" cy="90" r="59" fill="rgba(16,24,40,0.45)" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
-                <!-- Progress Arc (94.8%) -->
-                <circle id="matchRingArc" cx="90" cy="90" r="70" fill="none"
-                  stroke="url(#ringGradient)" stroke-width="14" stroke-linecap="round"
-                  stroke-dasharray="439.82" stroke-dashoffset="22.87"
-                  transform="rotate(-90 90 90)" filter="url(#glowFilter)"
-                  style="transition: stroke-dashoffset 0.7s ease;" />
-              </svg>
-              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span id="ringPercentText" class="text-3xl font-bold font-mono text-white tracking-tight">94.8%</span>
-                <span class="text-[10px] font-mono uppercase tracking-[0.2em] text-emerald-400 mt-0.5">MATCH</span>
-              </div>
-            </div>
-
-            <!-- 4 Crisp Animated Progress Bars -->
-            <div class="space-y-2.5 text-[11px] font-mono">
-              <div>
-                <div class="flex justify-between text-slate-300 mb-1">
-                  <span>Yuk tushirish joyida (Verified)</span>
-                  <span class="text-emerald-400" id="barDeliveredPct">84.6%</span>
-                </div>
-                <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-                  <div id="barDelivered" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-300 shadow-[0_0_8px_#10b981]" style="width: 84.6%;"></div>
-                </div>
-              </div>
-
-              <div>
-                <div class="flex justify-between text-slate-300 mb-1">
-                  <span>Yuklab chiqdi (En Route)</span>
-                  <span class="text-cyan-400" id="barTransitPct">12.4%</span>
-                </div>
-                <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-                  <div id="barTransit" class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-sky-300" style="width: 12.4%;"></div>
-                </div>
-              </div>
-
-              <div>
-                <div class="flex justify-between text-slate-300 mb-1">
-                  <span>Yuklanmoqda (Loading)</span>
-                  <span class="text-amber-400" id="barLoadingPct">2.5%</span>
-                </div>
-                <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-                  <div id="barLoading" class="h-full rounded-full bg-amber-400" style="width: 2.5%;"></div>
-                </div>
-              </div>
-
-              <div>
-                <div class="flex justify-between text-slate-400 mb-1">
-                  <span>Navbatda (Pending)</span>
-                  <span>0.5%</span>
-                </div>
-                <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-                  <div class="h-full rounded-full bg-slate-400" style="width: 0.5%;"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- BOTTOM PANEL: SO'NGGI BUYURTMALAR (LIVE FEED) -->
-        <section class="glass-panel rounded-2xl overflow-hidden">
-          <div class="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-white/[0.015]">
-            <h2 class="text-xs font-mono font-semibold uppercase tracking-[0.12em] text-white">
-              SO'NGGI BUYURTMALAR (LIVE FEED)
-            </h2>
-
-            <div class="flex flex-wrap items-center gap-1.5" id="filterTabs">
-              <button data-filter="ALL" class="filter-pill px-2.5 py-1 rounded-lg text-[11px] font-mono bg-cyan-500/20 text-cyan-200 border border-cyan-400/35 transition">
-                Barchasi (<span id="cntAll">0</span>)
-              </button>
-              <button data-filter="Yuk tushirish joyida" class="filter-pill px-2.5 py-1 rounded-lg text-[11px] font-mono bg-white/5 text-slate-300 border border-white/10 hover:border-emerald-400/40 transition">
-                Yuk tushirish joyida (<span id="cntDelivered">0</span>)
-              </button>
-              <button data-filter="Yuklab chiqdi" class="filter-pill px-2.5 py-1 rounded-lg text-[11px] font-mono bg-white/5 text-slate-300 border border-white/10 hover:border-cyan-400/40 transition">
-                Yuklab chiqdi (<span id="cntTransit">0</span>)
-              </button>
-              <button data-filter="Yuklanmoqda" class="filter-pill px-2.5 py-1 rounded-lg text-[11px] font-mono bg-white/5 text-slate-300 border border-white/10 hover:border-amber-400/40 transition">
-                Yuklanmoqda (<span id="cntLoading">0</span>)
-              </button>
-            </div>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-white/5 text-[10px] font-mono uppercase tracking-wider text-slate-500">
-                  <th class="px-4 py-2.5">Order / SAP</th>
-                  <th class="px-4 py-2.5">Mashina & Haydovchi</th>
-                  <th class="px-4 py-2.5">Yo'nalish</th>
-                  <th class="px-4 py-2.5">Vaqt</th>
-                  <th class="px-4 py-2.5">Status</th>
-                  <th class="px-4 py-2.5 text-right">Tasdiqlash</th>
-                </tr>
-              </thead>
-              <tbody id="ordersTableBody" class="divide-y divide-white/[0.04] text-xs font-mono"></tbody>
-            </table>
-          </div>
-        </section>
-
-      </main>
-    </div>
-  </div>
-
-  <!-- BOTTOM FLOATING COMMAND BAR -->
-  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-md">
-    <button id="openPaletteBtn"
-      class="command-bar w-full rounded-full px-4 py-2.5 flex items-center justify-between text-xs sm:text-sm text-slate-300">
-      <span class="flex items-center gap-2.5">
-        <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        Qidirish yoki buyruq berish...
-      </span>
-      <kbd class="px-2 py-0.5 rounded bg-white/10 border border-white/15 text-[10px] font-mono text-cyan-200">Ctrl + K</kbd>
-    </button>
-  </div>
-
-  <!-- SLIDE-OVER DETAIL DRAWER -->
-  <div id="drawerBackdrop" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden"></div>
-  <aside id="detailDrawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-sm glass-panel border-l border-white/10 p-5 flex flex-col justify-between">
-    <div class="space-y-4 overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <div>
-          <div class="text-[10px] font-mono uppercase tracking-wider text-cyan-400">TTN DETAIL INSPECTOR</div>
-          <h3 id="drSap" class="text-lg font-bold font-mono text-white">565PSM | 515926582</h3>
         </div>
-        <button id="closeDrawerBtn" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300">&times;</button>
+
+        <div class="card p-4 flex flex-col justify-between">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-sm font-medium text-slate-200">Yuk tushirish joyida</div>
+              <div class="text-xs text-slate-500">At Destination</div>
+            </div>
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-sm">✓</div>
+          </div>
+          <div class="mt-4 flex items-baseline gap-2">
+            <span id="kpiUnloading" class="text-3xl font-bold text-white">0</span>
+          </div>
+        </div>
       </div>
 
-      <div class="space-y-3 text-xs font-mono">
-        <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10">
-          <div class="text-slate-400 text-[10px]">TTN RAQAMI</div>
-          <div id="drTtn" class="text-white font-semibold mt-0.5">21/002104</div>
-        </div>
-        <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10">
-          <div class="text-slate-400 text-[10px]">MASHINA & HAYDOVCHI</div>
-          <div id="drDriver" class="text-white font-semibold mt-0.5">30 A 822 LB (Bektemir)</div>
-        </div>
-        <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10">
-          <div class="text-slate-400 text-[10px]">YO'NALISH</div>
-          <div id="drRoute" class="text-white font-semibold mt-0.5">Toshkent → Tuzel</div>
-        </div>
-        <div class="p-3 rounded-xl bg-white/[0.03] border border-white/10">
-          <div class="text-slate-400 text-[10px]">STATUSNI O'ZGARTIRISH</div>
-          <div class="grid grid-cols-1 gap-2 mt-2">
-            <button data-set-status="Yuklanmoqda" class="dr-status-btn py-2 px-3 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/30 text-amber-300 text-left transition">Yuklanmoqda</button>
-            <button data-set-status="Yuklab chiqdi" class="dr-status-btn py-2 px-3 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-left transition">Yuklab chiqdi</button>
-            <button data-set-status="Yuk tushirish joyida" class="dr-status-btn py-2 px-3 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-left transition">Yuk tushirish joyida (MATCH)</button>
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card p-5 lg:col-span-2">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-white">TTN Dispatch Volume & Activity</h2>
+            <span class="text-xs text-slate-500">Soatlar bo‘yicha (00–23)</span>
           </div>
+          <div class="h-60">
+            <canvas id="activityChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-5 flex flex-col">
+          <h2 class="text-sm font-semibold text-white mb-3">Status Distribution / Yuk Holati</h2>
+          <div class="relative flex-1 flex items-center justify-center min-h-[190px]">
+            <canvas id="donutChart"></canvas>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span id="donutTotal" class="text-2xl font-bold text-white">0</span>
+              <span class="text-xs text-slate-400">Jami</span>
+            </div>
+          </div>
+          <div id="donutLegend" class="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-slate-400"></div>
+        </div>
+      </div>
+
+      <!-- Live Feed Table -->
+      <div class="card overflow-hidden">
+        <div class="p-4 border-b border-[#1e2933] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white mb-2">Recent Dispatches & TTN Verifications (Live Feed)</h2>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <button onclick="setFilter('all')" id="tab-all" class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-medium">Barchasi (0)</button>
+              <button onclick="setFilter('unloading')" id="tab-unloading" class="px-2.5 py-1 rounded-md text-slate-400 hover:bg-slate-800/60">Yuk tushirish joyida (0)</button>
+              <button onclick="setFilter('dispatched')" id="tab-dispatched" class="px-2.5 py-1 rounded-md text-slate-400 hover:bg-slate-800/60">Yuklab chiqdi (0)</button>
+              <button onclick="setFilter('loading')" id="tab-loading" class="px-2.5 py-1 rounded-md text-slate-400 hover:bg-slate-800/60">Yuklanmoqda (0)</button>
+            </div>
+          </div>
+          <button onclick="loadData()" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 text-xs font-medium transition">
+            ↻ Yangilash
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-[#0d141a] text-slate-400 uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="py-3 px-4">Order ID | SAP Kod</th>
+                <th class="py-3 px-4">Img Plate / TG Plate</th>
+                <th class="py-3 px-4">Vaqt</th>
+                <th class="py-3 px-4">ERP Status</th>
+                <th class="py-3 px-4">TTN Match</th>
+                <th class="py-3 px-4 text-right">Harakat</th>
+              </tr>
+            </thead>
+            <tbody id="feedBody" class="divide-y divide-[#1a242d] text-slate-200">
+              <tr><td colspan="6" class="py-8 text-center text-slate-500">Ma'lumotlar yuklanmoqda...</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
-
-    <a href="https://logistics.deep-erp.uz/order-status" target="_blank" rel="noopener noreferrer"
-       class="w-full py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-center text-xs font-mono font-semibold text-cyan-200 transition">
-      Deep-ERP da ochish ↗
-    </a>
-  </aside>
-
-  <!-- COMMAND PALETTE MODAL (Ctrl + K) -->
-  <div id="paletteModal" class="fixed inset-0 z-50 hidden items-start justify-center pt-[14vh] px-4 bg-black/70 backdrop-blur-md">
-    <div class="glass-panel rounded-2xl w-full max-w-xl border-cyan-400/30 overflow-hidden shadow-2xl">
-      <div class="flex items-center gap-3 px-4 py-3.5 border-b border-white/10">
-        <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="paletteInput" type="text" placeholder="SAP kod, haydovchi, mashina yoki buyruq..."
-          class="w-full bg-transparent outline-none text-sm text-white placeholder-slate-500" />
-        <button id="closePaletteBtn" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-slate-400">ESC</button>
-      </div>
-      <div id="paletteResults" class="max-h-80 overflow-y-auto p-2 space-y-1"></div>
-    </div>
-  </div>
-
-  <!-- SUPABASE CONFIG MODAL -->
-  <div id="supabaseModal" class="fixed inset-0 z-50 hidden items-center justify-center px-4 bg-black/75 backdrop-blur-md">
-    <div class="glass-panel rounded-2xl w-full max-w-md border-cyan-400/30 p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-sm font-semibold text-white">Supabase Live Ulanish</h3>
-          <p class="text-[11px] text-slate-400">REST API orqali real ma'lumotlarga ulanish</p>
-        </div>
-        <button id="closeSupabaseBtn" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
-      </div>
-
-      <div class="space-y-3 text-xs font-mono">
-        <div>
-          <label class="block text-slate-400 mb-1">SUPABASE_URL</label>
-          <input id="sbUrlInput" type="text" placeholder="https://xxxx.supabase.co"
-            class="w-full px-3 py-2 rounded-lg bg-black/50 border border-white/15 focus:border-cyan-400/60 outline-none text-white" />
-        </div>
-        <div>
-          <label class="block text-slate-400 mb-1">SUPABASE_ANON_KEY</label>
-          <input id="sbKeyInput" type="password" placeholder="eyJhbGciOiJIUzI1NiIs..."
-            class="w-full px-3 py-2 rounded-lg bg-black/50 border border-white/15 focus:border-cyan-400/60 outline-none text-white" />
-        </div>
-        <div>
-          <label class="block text-slate-400 mb-1">TABLE NAME</label>
-          <input id="sbTableInput" type="text" value="orders"
-            class="w-full px-3 py-2 rounded-lg bg-black/50 border border-white/15 focus:border-cyan-400/60 outline-none text-white" />
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 pt-1">
-        <button id="saveSupabaseBtn" class="flex-1 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-xs font-mono font-semibold transition">
-          Ulanish & Saqlash
-        </button>
-        <button id="useDemoBtn" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-mono transition">
-          Demo Rejim
-        </button>
-      </div>
-      <div id="sbStatusMsg" class="text-[11px] font-mono text-center hidden"></div>
-    </div>
-  </div>
-
-  <!-- TOAST -->
-  <div id="toast" class="fixed top-20 right-5 z-50 hidden glass-panel rounded-xl px-4 py-2.5 border-emerald-400/40 text-xs font-mono text-emerald-300 shadow-2xl"></div>
+  </main>
 
   <script>
-    // =========================================================================
-    // 1. STATE & DEMO DATA
-    // =========================================================================
-    const DEMO_ORDERS = [
-      { id: 1, code: '565PSM', sap: '515926582', ttn: '21/002104', plate: '30 A 822 LB', driver: 'Bektemir', route: 'Toshkent → Tuzel', time: '11:14 AM', status: 'Yuk tushirish joyida', verify: 'MATCH' },
-      { id: 2, code: '840BPI', sap: '515926410', ttn: '21/002108', plate: '01 F 712 BC', driver: 'Jasur', route: "Toshkent → Qo'qon", time: '10:52 AM', status: 'Yuklab chiqdi', verify: 'MATCH' },
-      { id: 3, code: '412KLA', sap: '515926390', ttn: '21/002112', plate: '10 O 345 BA', driver: 'Aziz', route: 'Andijon → Namangan', time: '10:30 AM', status: 'Yuklanmoqda', verify: 'PROCESSING' },
-      { id: 4, code: '901VSA', sap: '515926211', ttn: '21/002115', plate: '01 Z 888 XA', driver: 'Farrux', route: "Toshkent → Farg'ona", time: '09:45 AM', status: 'Yuk tushirish joyida', verify: 'MATCH' },
-      { id: 5, code: '724AAA', sap: '515926840', ttn: '21/002119', plate: '01 724 AAA', driver: 'Sardor', route: 'Toshkent → Samarqand', time: '09:18 AM', status: 'Yuklab chiqdi', verify: 'MATCH' },
-      { id: 6, code: '450BCA', sap: '515927110', ttn: '21/002122', plate: '10 B 450 CA', driver: 'Murod', route: 'Bektemir → Buxoro', time: '08:50 AM', status: 'Yuk tushirish joyida', verify: 'MATCH' },
-    ];
+    // ======= SUPABASE SOZLAMALARI =======
+    const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    // ====================================
 
-    let orders = [...DEMO_ORDERS];
-    let activeFilter = 'ALL';
-    let selectedOrder = null;
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let allRows = [];
+    let currentFilter = 'all';
+    let activityChart, donutChart;
 
-    // Live Clock (Tashkent UTC+5)
     function updateClock() {
       const now = new Date();
-      const d = now.toLocaleDateString('en-GB', { timeZone: 'Asia/Tashkent', weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
-      const t = now.toLocaleTimeString('en-US', { timeZone: 'Asia/Tashkent', hour: '2-digit', minute: '2-digit', hour12: true });
-      document.getElementById('liveClock').textContent = `${d} | ${t}`;
+      document.getElementById('clockDisplay').textContent = now.toLocaleString('uz-UZ', {
+        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
     }
-    setInterval(updateClock, 10000);
+    setInterval(updateClock, 1000);
     updateClock();
 
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    function normalizeStatus(val) {
+      const s = (val || '').toLowerCase();
+      if (s.includes('tushirish')) return 'unloading';
+      if (s.includes('yuklab chiqdi') || s.includes('yo\'lda') || s.includes('dispatch')) return 'dispatched';
+      if (s.includes('yuklanmoqda') || s.includes('loading')) return 'loading';
+      return 'other';
     }
 
-    // =========================================================================
-    // 2. RENDER TABLE & DYNAMIC KPI CALCULATIONS
-    // =========================================================================
-    function renderDashboard() {
-      const total = orders.length;
-      const delivered = orders.filter(o => o.status === 'Yuk tushirish joyida').length;
-      const transit = orders.filter(o => o.status === 'Yuklab chiqdi').length;
-      const loading = orders.filter(o => o.status === 'Yuklanmoqda').length;
+    function dedupeRows(rows) {
+      const seen = new Set();
+      return rows.filter(r => {
+        if (!r.sap_code || r.sap_code === '515000001') return false;
+        const key = `${r.sap_code}_${r.order_id || ''}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
 
-      document.getElementById('cntAll').textContent = total;
-      document.getElementById('cntDelivered').textContent = delivered;
-      document.getElementById('cntTransit').textContent = transit;
-      document.getElementById('cntLoading').textContent = loading;
+    async function loadData() {
+      const badge = document.getElementById('supaBadge');
+      try {
+        const { data, error } = await supabaseClient
+          .from('documents')
+          .select('id, created_at, sap_code, order_id, img_plate, tg_plate, status, erp_status')
+          .order('created_at', { ascending: false })
+          .limit(500);
 
-      // Dynamic KPI scaling when connected to real Supabase vs rich demo display
-      const isLive = document.getElementById('supabasePillText').textContent.includes('OK');
-      if (isLive && total > 0) {
-        const matchPct = Math.round((delivered / total) * 1000) / 10;
-        document.getElementById('kpiTotal').textContent = total.toLocaleString();
-        document.getElementById('kpiLoading').textContent = loading;
-        document.getElementById('kpiTransit').textContent = transit;
-        document.getElementById('kpiDelivered').textContent = delivered.toLocaleString();
-        document.getElementById('kpiMatchPill').textContent = `${matchPct}% Match`;
-        document.getElementById('ringPercentText').textContent = `${matchPct}%`;
-        const circ = 439.82;
-        document.getElementById('matchRingArc').setAttribute('stroke-dashoffset', String(circ * (1 - matchPct / 100)));
+        if (error) throw error;
+        allRows = dedupeRows(data || []);
+        badge.textContent = 'SUPABASE: CONNECTED';
+        badge.className = 'badge-green px-2.5 py-1 rounded-full font-medium';
+        renderAll();
+      } catch (e) {
+        badge.textContent = 'SUPABASE: ERROR';
+        badge.className = 'badge-amber px-2.5 py-1 rounded-full font-medium';
+        console.error(e);
       }
+    }
 
-      const filtered = activeFilter === 'ALL' ? orders : orders.filter(o => o.status === activeFilter);
-      const tbody = document.getElementById('ordersTableBody');
+    function setFilter(f) {
+      currentFilter = f;
+      ['all', 'unloading', 'dispatched', 'loading'].forEach(id => {
+        const btn = document.getElementById('tab-' + id);
+        if (id === f) {
+          btn.className = 'px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-medium';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-md text-slate-400 hover:bg-slate-800/60';
+        }
+      });
+      renderTable();
+    }
 
+    function renderAll() {
+      const total = allRows.length;
+      const unloading = allRows.filter(r => normalizeStatus(r.erp_status) === 'unloading').length;
+      const dispatched = allRows.filter(r => normalizeStatus(r.erp_status) === 'dispatched').length;
+      const loading = allRows.filter(r => normalizeStatus(r.erp_status) === 'loading').length;
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiUnloading').textContent = unloading;
+      document.getElementById('kpiDispatched').textContent = dispatched;
+      document.getElementById('kpiLoading').textContent = loading;
+      document.getElementById('donutTotal').textContent = total;
+
+      document.getElementById('tab-all').textContent = `Barchasi (${total})`;
+      document.getElementById('tab-unloading').textContent = `Yuk tushirish joyida (${unloading})`;
+      document.getElementById('tab-dispatched').textContent = `Yuklab chiqdi (${dispatched})`;
+      document.getElementById('tab-loading').textContent = `Yuklanmoqda (${loading})`;
+
+      renderCharts(unloading, dispatched, loading, total);
+      renderTable();
+    }
+
+    function renderCharts(unloading, dispatched, loading, total) {
+      const hours = Array(24).fill(0);
+      allRows.forEach(r => {
+        if (r.created_at) {
+          const h = new Date(r.created_at).getHours();
+          if (h >= 0 && h < 24) hours[h]++;
+        }
+      });
+
+      if (activityChart) activityChart.destroy();
+      activityChart = new Chart(document.getElementById('activityChart'), {
+        type: 'bar',
+        data: {
+          labels: Array.from({ length: 24 }, (_, i) => i),
+          datasets: [{
+            label: 'TTN',
+            data: hours,
+            backgroundColor: '#10b981',
+            borderRadius: 4,
+            barPercentage: 0.65
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 10 } } },
+            y: { beginAtZero: true, grid: { color: '#1e2933' }, ticks: { color: '#64748b', font: { size: 10 } } }
+          }
+        }
+      });
+
+      if (donutChart) donutChart.destroy();
+      donutChart = new Chart(document.getElementById('donutChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Yuk tushirish joyida', 'Yuklab chiqdi', 'Yuklanmoqda'],
+          datasets: [{
+            data: [unloading, dispatched, loading],
+            backgroundColor: ['#10b981', '#38bdf8', '#fbbf24'],
+            borderWidth: 0,
+            cutout: '72%'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      const pct = n => total ? Math.round((n / total) * 100) : 0;
+      document.getElementById('donutLegend').innerHTML = `
+        <span><span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1"></span>Yuk tushirish joyida: ${pct(unloading)}%</span>
+        <span><span class="inline-block w-2 h-2 rounded-full bg-sky-400 mr-1"></span>Yuklab chiqdi: ${pct(dispatched)}%</span>
+        <span><span class="inline-block w-2 h-2 rounded-full bg-amber-400 mr-1"></span>Yuklanmoqda: ${pct(loading)}%</span>
+      `;
+    }
+
+    function renderTable() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase();
+      const filtered = allRows.filter(r => {
+        if (currentFilter !== 'all' && normalizeStatus(r.erp_status) !== currentFilter) return false;
+        if (!q) return true;
+        return [r.sap_code, r.order_id, r.img_plate, r.tg_plate, r.erp_status]
+          .some(v => (v || '').toLowerCase().includes(q));
+      });
+
+      const tbody = document.getElementById('feedBody');
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Ushbu filtrda buyurtmalar topilmadi.</td></tr>`;
+        tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-500">Hozircha ma’lumot topilmadi</td></tr>';
         return;
       }
 
-      tbody.innerHTML = filtered.map(o => {
-        const statusCls =
-          o.status === 'Yuk tushirish joyida'
-            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
-            : o.status === 'Yuklab chiqdi'
-            ? 'bg-cyan-500/15 text-cyan-300 border-cyan-400/30'
-            : 'bg-amber-500/15 text-amber-300 border-amber-400/30';
-
-        const verifyHtml = o.verify === 'MATCH'
-          ? `<span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg>MATCH</span>`
-          : `<span class="inline-flex px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px]">PROCESSING</span>`;
+      tbody.innerHTML = filtered.map(r => {
+        const st = normalizeStatus(r.erp_status);
+        const erpClass = st === 'unloading' ? 'badge-green' : st === 'dispatched' ? 'badge-blue' : st === 'loading' ? 'badge-amber' : 'badge-gray';
+        const matchOk = (r.status || '').toUpperCase() === 'MATCH' || (r.status || '').toUpperCase() === 'VERIFIED';
+        const timeStr = r.created_at ? new Date(r.created_at).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }) : '—';
 
         return `
-          <tr data-id="${o.id}" class="cursor-pointer hover:bg-white/[0.04] transition">
-            <td class="px-4 py-2.5 text-white font-semibold">${o.code} <span class="text-slate-600">|</span> ${o.sap}</td>
-            <td class="px-4 py-2.5 text-slate-200">${o.plate} <span class="text-slate-400">(${o.driver})</span></td>
-            <td class="px-4 py-2.5 text-slate-300">${o.route}</td>
-            <td class="px-4 py-2.5 text-slate-400">${o.time}</td>
-            <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] border ${statusCls}">${o.status}</span></td>
-            <td class="px-4 py-2.5 text-right">${verifyHtml}</td>
+          <tr class="hover:bg-slate-800/30 transition">
+            <td class="py-3 px-4 font-mono text-white">
+              ${r.order_id || '—'} <span class="text-slate-600">|</span> <span class="text-emerald-400">${r.sap_code || '—'}</span>
+            </td>
+            <td class="py-3 px-4">
+              <span class="font-medium text-slate-200">${r.img_plate || '—'}</span>
+              <span class="text-slate-500 text-[11px] ml-1">/ ${r.tg_plate || '—'}</span>
+            </td>
+            <td class="py-3 px-4 text-slate-400">${timeStr}</td>
+            <td class="py-3 px-4">
+              <span class="${erpClass} px-2.5 py-0.5 rounded-full text-[11px] font-medium">${r.erp_status || 'Noma’lum'}</span>
+            </td>
+            <td class="py-3 px-4">
+              <span class="${matchOk ? 'text-emerald-400' : 'text-amber-400'} font-medium text-[11px]">
+                ${matchOk ? '● ' : '○ '}${r.status || '—'}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-right space-x-1.5">
+              <button onclick="alert('SAP: ${r.sap_code}\\nOrder: ${r.order_id}\\nPlate: ${r.img_plate}\\nERP: ${r.erp_status}')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]">Ko‘rish</button>
+              <button onclick="loadData()" class="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-[11px]">Sync</button>
+            </td>
           </tr>
         `;
       }).join('');
-
-      tbody.querySelectorAll('tr[data-id]').forEach(row => {
-        row.addEventListener('click', () => {
-          const found = orders.find(x => String(x.id) === row.dataset.id);
-          if (found) openDrawer(found);
-        });
-      });
     }
 
-    // Filter tabs
-    document.querySelectorAll('.filter-pill').forEach(btn => {
-      btn.addEventListener('click', () => {
-        activeFilter = btn.dataset.filter;
-        document.querySelectorAll('.filter-pill').forEach(b => {
-          b.className = 'filter-pill px-2.5 py-1 rounded-lg text-[11px] font-mono bg-white/5 text-slate-300 border border-white/10 hover:border-cyan-400/40 transition';
-        });
-        btn.className = 'filter-pill px-2.5 py-1 rounded-lg text-[11px] font-mono bg-cyan-500/20 text-cyan-200 border border-cyan-400/35 transition';
-        renderDashboard();
-      });
-    });
-
-    // Slide-over Detail Drawer
-    const drawer = document.getElementById('detailDrawer');
-    const drawerBackdrop = document.getElementById('drawerBackdrop');
-
-    function openDrawer(order) {
-      selectedOrder = order;
-      document.getElementById('drSap').textContent = `${order.code} | ${order.sap}`;
-      document.getElementById('drTtn').textContent = order.ttn;
-      document.getElementById('drDriver').textContent = `${order.plate} (${order.driver})`;
-      document.getElementById('drRoute').textContent = order.route;
-      drawerBackdrop.classList.remove('hidden');
-      drawer.classList.add('open');
-    }
-
-    function closeDrawer() {
-      drawer.classList.remove('open');
-      drawerBackdrop.classList.add('hidden');
-    }
-
-    document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
-    drawerBackdrop.addEventListener('click', closeDrawer);
-
-    document.querySelectorAll('.dr-status-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (!selectedOrder) return;
-        selectedOrder.status = btn.dataset.setStatus;
-        selectedOrder.verify = selectedOrder.status === 'Yuklanmoqda' ? 'PROCESSING' : 'MATCH';
-        renderDashboard();
-        closeDrawer();
-        showToast(`${selectedOrder.sap} statusi yangilandi: ${selectedOrder.status}`);
-      });
-    });
-
-    // Sidebar nav active toggle
-    document.querySelectorAll('.nav-btn[data-nav]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        if (btn.dataset.nav === 'erp') window.open('https://logistics.deep-erp.uz/order-status', '_blank');
-        else showToast(`${btn.textContent.trim()} bo'limi faollashtirildi`);
-      });
-    });
-
-    // =========================================================================
-    // 3. INTERACTIVE 3D GLOWING WAVE AREA CHART (HIGH-DPI CANVAS)
-    // =========================================================================
-    const waveCanvas = document.getElementById('waveChartCanvas');
-    const wctx = waveCanvas.getContext('2d');
-    const waveTooltip = document.getElementById('waveTooltip');
-
-    const WAVE_LABELS = ['06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00'];
-    const TTN_DATA = [120, 178, 152, 245, 384, 310, 342, 396];
-    const MATCH_DATA = [88, 134, 118, 196, 312, 260, 294, 352];
-    let hoveredIdx = 4; // Highlight Peak 384 TTN by default
-
-    function drawWaveChart() {
-      const rect = waveCanvas.parentElement.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      const w = rect.width;
-      const h = rect.height;
-      waveCanvas.width = w * dpr;
-      waveCanvas.height = h * dpr;
-      wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      wctx.clearRect(0, 0, w, h);
-
-      const pad = { top: 28, right: 16, bottom: 32, left: 16 };
-      const cw = w - pad.left - pad.right;
-      const ch = h - pad.top - pad.bottom;
-      const maxVal = 430;
-
-      // Subtle horizontal grid lines
-      wctx.strokeStyle = 'rgba(255,255,255,0.05)';
-      wctx.lineWidth = 1;
-      for (let i = 0; i <= 4; i++) {
-        const y = pad.top + (ch / 4) * i;
-        wctx.beginPath();
-        wctx.moveTo(pad.left, y);
-        wctx.lineTo(w - pad.right, y);
-        wctx.stroke();
-      }
-
-      const mapPoints = arr => arr.map((val, i) => ({
-        x: pad.left + (cw / (arr.length - 1)) * i,
-        y: pad.top + ch - (val / maxVal) * ch,
-        val,
-      }));
-
-      const ttnPts = mapPoints(TTN_DATA);
-      const matchPts = mapPoints(MATCH_DATA);
-
-      function strokeSmoothArea(pts, strokeCol, fillTop, fillBot) {
-        wctx.beginPath();
-        wctx.moveTo(pts[0].x, pts[0].y);
-        for (let i = 0; i < pts.length - 1; i++) {
-          const cx = (pts[i].x + pts[i + 1].x) / 2;
-          wctx.bezierCurveTo(cx, pts[i].y, cx, pts[i + 1].y, pts[i + 1].x, pts[i + 1].y);
-        }
-        wctx.save();
-        wctx.strokeStyle = strokeCol;
-        wctx.lineWidth = 2.8;
-        wctx.shadowColor = strokeCol;
-        wctx.shadowBlur = 14;
-        wctx.stroke();
-        wctx.restore();
-
-        // Fill underneath
-        wctx.lineTo(pts[pts.length - 1].x, h - pad.bottom);
-        wctx.lineTo(pts[0].x, h - pad.bottom);
-        wctx.closePath();
-        const grad = wctx.createLinearGradient(0, pad.top, 0, h - pad.bottom);
-        grad.addColorStop(0, fillTop);
-        grad.addColorStop(1, fillBot);
-        wctx.fillStyle = grad;
-        wctx.fill();
-      }
-
-      strokeSmoothArea(ttnPts, '#22d3ee', 'rgba(34,211,238,0.28)', 'rgba(34,211,238,0.01)');
-      strokeSmoothArea(matchPts, '#10b981', 'rgba(16,185,129,0.28)', 'rgba(16,185,129,0.01)');
-
-      // X-axis labels
-      wctx.fillStyle = 'rgba(148,163,184,0.8)';
-      wctx.font = '10px "JetBrains Mono", monospace';
-      wctx.textAlign = 'center';
-      WAVE_LABELS.forEach((lbl, i) => {
-        wctx.fillText(lbl, ttnPts[i].x, h - 10);
-      });
-
-      // Active Hover Crosshair & Nodes
-      if (hoveredIdx >= 0 && ttnPts[hoveredIdx]) {
-        const tp = ttnPts[hoveredIdx];
-        const mp = matchPts[hoveredIdx];
-
-        wctx.save();
-        wctx.setLineDash([4, 4]);
-        wctx.strokeStyle = 'rgba(255,255,255,0.22)';
-        wctx.beginPath();
-        wctx.moveTo(tp.x, pad.top);
-        wctx.lineTo(tp.x, h - pad.bottom);
-        wctx.stroke();
-        wctx.restore();
-
-        [ { p: tp, c: '#22d3ee' }, { p: mp, c: '#10b981' } ].forEach(({ p, c }) => {
-          wctx.beginPath();
-          wctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-          wctx.fillStyle = '#070b12';
-          wctx.fill();
-          wctx.lineWidth = 2.5;
-          wctx.strokeStyle = c;
-          wctx.shadowColor = c;
-          wctx.shadowBlur = 12;
-          wctx.stroke();
-        });
-      }
-    }
-
-    waveCanvas.addEventListener('mousemove', e => {
-      const rect = waveCanvas.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const idx = Math.round(((mx - 16) / (rect.width - 32)) * (WAVE_LABELS.length - 1));
-      hoveredIdx = Math.max(0, Math.min(WAVE_LABELS.length - 1, idx));
-      drawWaveChart();
-
-      document.getElementById('wtTime').textContent = WAVE_LABELS[hoveredIdx];
-      document.getElementById('wtTtn').textContent = TTN_DATA[hoveredIdx];
-      document.getElementById('wtMatch').textContent = MATCH_DATA[hoveredIdx];
-      waveTooltip.style.left = `${Math.min(rect.width - 155, Math.max(12, mx + 12))}px`;
-      waveTooltip.style.top = `18px`;
-      waveTooltip.style.opacity = '1';
-    });
-
-    waveCanvas.addEventListener('mouseleave', () => {
-      waveTooltip.style.opacity = '0';
-    });
-
-    // =========================================================================
-    // 4. COMMAND PALETTE (Ctrl + K)
-    // =========================================================================
-    const paletteModal = document.getElementById('paletteModal');
-    const paletteInput = document.getElementById('paletteInput');
-    const paletteResults = document.getElementById('paletteResults');
-
-    function openPalette() {
-      paletteModal.classList.remove('hidden');
-      paletteModal.classList.add('flex');
-      paletteInput.value = '';
-      paletteInput.focus();
-      renderPalette('');
-    }
-    function closePalette() {
-      paletteModal.classList.add('hidden');
-      paletteModal.classList.remove('flex');
-    }
-
-    document.getElementById('openPaletteBtn').addEventListener('click', openPalette);
-    document.getElementById('closePaletteBtn').addEventListener('click', closePalette);
-    paletteModal.addEventListener('click', e => { if (e.target === paletteModal) closePalette(); });
-
-    function renderPalette(q) {
-      const term = q.trim().toLowerCase();
-      const found = orders.filter(o =>
-        o.sap.toLowerCase().includes(term) ||
-        o.driver.toLowerCase().includes(term) ||
-        o.plate.toLowerCase().includes(term) ||
-        o.route.toLowerCase().includes(term)
-      ).slice(0, 5);
-
-      const actions = [
-        { title: 'ERP Sync (logistics.deep-erp.uz)', tag: 'ERP', fn: () => window.open('https://logistics.deep-erp.uz/order-status', '_blank') },
-        { title: "Yangi buyurtma qo'shish", tag: 'NEW', fn: () => {
-          orders.unshift({ id: Date.now(), code: 'NEW01', sap: String(Math.floor(515930000 + Math.random() * 9000)), ttn: '21/002999', plate: '01 X 777 XX', driver: 'Yangi haydovchi', route: 'Toshkent → Vodiy', time: 'Hoziroq', status: 'Yuklanmoqda', verify: 'PROCESSING' });
-          renderDashboard();
-          showToast("Yangi demo buyurtma qo'shildi");
-        }},
-        { title: 'Supabase ulanishini sozlash', tag: 'DB', fn: openSupabaseModal },
-        { title: 'Filtrni tozalash', tag: 'RESET', fn: () => { activeFilter = 'ALL'; renderDashboard(); showToast('Filtr tozalandi'); } },
-      ].filter(a => a.title.toLowerCase().includes(term));
-
-      paletteResults.innerHTML = '';
-      if (found.length) {
-        paletteResults.innerHTML += `<div class="px-2 py-1 text-[10px] font-mono text-slate-500">BUYURTMALAR</div>`;
-        found.forEach(o => {
-          const btn = document.createElement('button');
-          btn.className = 'w-full px-3 py-2 rounded-xl hover:bg-cyan-500/15 flex items-center justify-between text-xs font-mono transition';
-          btn.innerHTML = `<span class="text-white">${o.code} | ${o.sap} <span class="text-slate-400">• ${o.driver}</span></span><span class="text-emerald-400 text-[10px]">${o.verify}</span>`;
-          btn.onclick = () => { closePalette(); openDrawer(o); };
-          paletteResults.appendChild(btn);
-        });
-      }
-      if (actions.length) {
-        paletteResults.innerHTML += `<div class="px-2 py-1 mt-1 text-[10px] font-mono text-slate-500">TEZKOR BUYRUQLAR</div>`;
-        actions.forEach(a => {
-          const btn = document.createElement('button');
-          btn.className = 'w-full px-3 py-2 rounded-xl hover:bg-white/10 flex items-center justify-between text-xs transition';
-          btn.innerHTML = `<span class="text-slate-200">${a.title}</span><span class="text-[10px] font-mono text-cyan-400">${a.tag}</span>`;
-          btn.onclick = () => { closePalette(); a.fn(); };
-          paletteResults.appendChild(btn);
-        });
-      }
-    }
-    paletteInput.addEventListener('input', e => renderPalette(e.target.value));
-
-    window.addEventListener('keydown', e => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        openPalette();
-      } else if (e.key === 'Escape') {
-        closePalette();
-        closeSupabaseModal();
-        closeDrawer();
-      }
-    });
-
-    // =========================================================================
-    // 5. REAL SUPABASE REST API INTEGRATION (fetch)
-    // =========================================================================
-    const supabaseModal = document.getElementById('supabaseModal');
-    function openSupabaseModal() {
-      supabaseModal.classList.remove('hidden');
-      supabaseModal.classList.add('flex');
-      document.getElementById('sbUrlInput').value = localStorage.getItem('vst_sb_url') || '';
-      document.getElementById('sbKeyInput').value = localStorage.getItem('vst_sb_key') || '';
-      document.getElementById('sbTableInput').value = localStorage.getItem('vst_sb_table') || 'orders';
-    }
-    function closeSupabaseModal() {
-      supabaseModal.classList.add('hidden');
-      supabaseModal.classList.remove('flex');
-    }
-
-    document.getElementById('supabasePillBtn').addEventListener('click', openSupabaseModal);
-    document.getElementById('sidebarSettingsBtn').addEventListener('click', openSupabaseModal);
-    document.getElementById('closeSupabaseBtn').addEventListener('click', closeSupabaseModal);
-
-    async function fetchSupabaseOrders(url, key, table) {
-      const msg = document.getElementById('sbStatusMsg');
-      msg.classList.remove('hidden');
-      msg.textContent = 'Supabase REST API ga ulanmoqda...';
-      msg.className = 'text-[11px] font-mono text-center text-cyan-400';
-
-      try {
-        const cleanUrl = url.replace(/\/+$/, '');
-        const res = await fetch(`${cleanUrl}/rest/v1/${table}?select=*&limit=50`, {
-          headers: { apikey: key, Authorization: `Bearer ${key}` },
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (!Array.isArray(data) || !data.length) throw new Error("Jadval bo'sh — Demo saqlanadi");
-
-        orders = data.map((r, i) => ({
-          id: r.id || i + 1,
-          code: r.code || r.vehicle_code || 'VST',
-          sap: String(r.sap_code || r.sap || r.order_id || '515926000'),
-          ttn: String(r.ttn_number || r.ttn || '21/002100'),
-          plate: String(r.vehicle_plate || r.plate || '01 A 000 AA'),
-          driver: String(r.driver_name || r.driver || 'Haydovchi'),
-          route: String(r.route || 'Toshkent Hub'),
-          time: String(r.updated_at || '11:45 AM').slice(0, 8),
-          status: r.status || 'Yuk tushirish joyida',
-          verify: r.ocr_status || r.verify || 'MATCH',
-        }));
-
-        document.getElementById('supabasePillText').textContent = 'SUPABASE: OK';
-        renderDashboard();
-        msg.textContent = `Muvaffaqiyatli! ${orders.length} ta yozuv yuklandi.`;
-        msg.className = 'text-[11px] font-mono text-center text-emerald-400';
-        setTimeout(closeSupabaseModal, 850);
-      } catch (err) {
-        msg.textContent = `Xatolik: ${err.message}`;
-        msg.className = 'text-[11px] font-mono text-center text-amber-400';
-      }
-    }
-
-    document.getElementById('saveSupabaseBtn').addEventListener('click', () => {
-      const url = document.getElementById('sbUrlInput').value.trim();
-      const key = document.getElementById('sbKeyInput').value.trim();
-      const table = document.getElementById('sbTableInput').value.trim() || 'orders';
-      if (!url || !key) return;
-      localStorage.setItem('vst_sb_url', url);
-      localStorage.setItem('vst_sb_key', key);
-      localStorage.setItem('vst_sb_table', table);
-      fetchSupabaseOrders(url, key, table);
-    });
-
-    document.getElementById('useDemoBtn').addEventListener('click', () => {
-      localStorage.removeItem('vst_sb_url');
-      localStorage.removeItem('vst_sb_key');
-      orders = [...DEMO_ORDERS];
-      document.getElementById('supabasePillText').textContent = 'SUPABASE: DEMO';
-      renderDashboard();
-      closeSupabaseModal();
-      showToast('Demo rejimga qaytildi');
-    });
-
-    // =========================================================================
-    // 6. INITIALIZE
-    // =========================================================================
-    window.addEventListener('resize', drawWaveChart);
-    window.addEventListener('load', () => {
-      renderDashboard();
-      drawWaveChart();
-
-      const u = localStorage.getItem('vst_sb_url');
-      const k = localStorage.getItem('vst_sb_key');
-      const t = localStorage.getItem('vst_sb_table') || 'orders';
-      if (u && k) fetchSupabaseOrders(u, k, t);
-    });
-  </script>
-</body>
-</html>
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+    loadData();
+    setInterval(
